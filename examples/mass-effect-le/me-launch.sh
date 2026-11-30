@@ -1,11 +1,15 @@
 #!/bin/sh
 # Sunshine detached command: start ME LE through Windows Steam in the bottle, on the free engine.
+# `me-launch.sh N` (1, 2 or 3) goes straight into that game: it sets Steam's launch options so the launcher
+# preselects game N, then skip-launcher.sh presses through the launcher. Without N the launcher waits for you.
 # A cold-starting Steam sometimes drops the steam:// URL (2026-11-21: Steam came up on its store
 # page and nothing launched), so ask again until EA's Steam launcher shows up.
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)"
 . "$GS_HOME/scripts/wine-env.sh"
+EX="$GS_HOME/examples/mass-effect-le"
 LOG="${TMPDIR:-/tmp}/me-launch.log"
 URL=steam://rungameid/1328670
+GAME="${1:-}"
 cd "$WINEPREFIX/drive_c/Program Files (x86)/Steam" || exit 1
 
 launched() {
@@ -13,13 +17,26 @@ launched() {
 }
 
 : >"$LOG"
-"$GS_HOME/examples/mass-effect-le/set-display.sh" >>"$LOG" 2>&1
+"$EX/set-display.sh" >>"$LOG" 2>&1
+skip=0
+if [ -n "$GAME" ]; then
+  # Steam rewrites its config while it runs, so this only works with Steam closed, as me-quit.sh leaves it.
+  # Pressing through the launcher with another game preselected would start the wrong one, so don't.
+  if "$EX/set-launch-options.sh" "$GAME" >>"$LOG" 2>&1; then
+    skip=1
+  else
+    echo "me-launch: couldn't preselect ME$GAME; the launcher will wait for a press" >>"$LOG"
+  fi
+fi
 wine "C:\\Program Files (x86)\\Steam\\steam.exe" "$URL" >>"$LOG" 2>&1 &
 for attempt in 1 2 3; do
   i=0
   while [ $i -lt 20 ]; do
     sleep 3
-    launched && exit 0
+    if launched; then
+      [ $skip = 1 ] && exec "$EX/skip-launcher.sh" "$GAME" >>"$LOG" 2>&1
+      exit 0
+    fi
     i=$((i + 1))
   done
   echo "me-launch: no launcher after 60 s, asking Steam again ($attempt)" >>"$LOG"

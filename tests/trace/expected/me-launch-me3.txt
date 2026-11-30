@@ -1,0 +1,24 @@
+vdisplay list
+pgrep -qf steam\.exe
+wine C:\Program Files (x86)\Steam\steam.exe steam://rungameid/1328670
+wine winedbg --command info proc
+exit 1
+set-display: ME1 MonitorIndex 2 -> 1
+set-display: ME1 ResX already 1920
+set-display: ME1 ResY already 1080
+HOME/prefix/drive_c/Program Files (x86)/Steam/userdata/1/config/localconfig.vdf: LaunchOptions = -game 3 -autoterminate
+skip-launcher: ME3 didn't start within 0 s (0 presses)
+"UserLocalConfigStore"
+{
+	"Software"
+	{
+		"apps"
+		{
+			"1328670"
+			{
+				"LaunchOptions"		"-game 3 -autoterminate"
+				"LastPlayed"		"1"
+			}
+		}
+	}
+}

@@ -10,7 +10,9 @@ The guide is still being written. What's here so far:
 - `scripts/build-engine-fixes.sh`: rebuilds the engine's `winebus.so` with SDL (controllers) and
   `winecoreaudio.so` with an audio crackle fix.
 - `examples/mass-effect-le/`: launch, quit and setup scripts for Mass Effect Legendary Edition through Steam and the
-  EA app, plus the matching Sunshine `apps.json` entry.
+  EA app, plus the matching Sunshine `apps.json` entries: one that stops at the game's launcher, and one each for
+  ME1, ME2 and ME3 that presses through it (`skip-launcher.sh`; needs Sunshine's Accessibility permission and an
+  unlocked Mac).
 
 Configuration lives in `~/.config/mac-game-streaming/config.env`; start from `config.env.example`.
 

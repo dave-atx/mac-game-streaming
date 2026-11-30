@@ -45,6 +45,7 @@ run() {
   : >"$out"
   env -i HOME="$WORK/home" PATH="$HERE/shim:/usr/bin:/bin" TMPDIR="$WORK/tmp/" TRACE="$out" \
     GS_CONFIG="${GS_CONFIG_OVERRIDE:-$HERE/config.env}" FAKE_PROCS="$procs" PGREP_RC="$rc" FAKE_DISPLAYS="${DISPLAYS:-}" \
+    SKIP_LAUNCHER_TIMEOUT=0 \
     /bin/sh "$script" "$@" >>"$out.stdout" 2>&1
   status=$?
   # me-quit finishes in the background (--finish); wait for it so the trace is complete.
@@ -74,6 +75,9 @@ show_settings set-display-no-vdisplay; check set-display-no-vdisplay
 run me-quit-idle "" 1 "$EX/me-quit.sh"; check me-quit-idle
 run me-quit-running "MassEffect1.exe" 0 "$EX/me-quit.sh"; check me-quit-running
 run set-launch-options "" 1 "$EX/set-launch-options.sh" 2; cat "$VDF" >>"$WORK/set-launch-options.txt"; check set-launch-options
+# A per-game entry: preselect ME3 (Steam closed), then hand over to skip-launcher.sh, which finds no launcher here.
+DISPLAYS="$BUILTIN$VIRTUAL" run me-launch-me3 "EASteamLauncher.exe" 1 "$EX/me-launch.sh" 3
+cat "$WORK/tmp/me-launch.log" "$VDF" >>"$WORK/me-launch-me3.txt"; check me-launch-me3
 run gs-help "" 1 "$REPO/scripts/gs" help; cat "$WORK/gs-help.txt.stdout" >>"$WORK/gs-help.txt"; check gs-help
 GS_CONFIG_OVERRIDE=/nonexistent run no-config "" 1 "$REPO/scripts/gs" status
 cat "$WORK/no-config.txt.stdout" >>"$WORK/no-config.txt"; check no-config
