@@ -1,0 +1,14 @@
+vdisplay list
+exit 0
+set-display: ME1 MonitorIndex 2 -> 1
+set-display: ME1 ResX already 1920
+set-display: ME1 ResY already 1080
+--- ME1
+[SystemSettings]<CR>
+ResX=1920<CR>
+ResY=1080<CR>
+MonitorIndex=1<CR>
+BorderlessWindow=True<CR>
+--- ME2
+[SystemSettings]<CR>
+ResX=1920<CR>

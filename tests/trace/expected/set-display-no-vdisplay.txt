@@ -1,9 +1,10 @@
 vdisplay list
 exit 0
-set-monitor: no streaming display, leaving MonitorIndex alone
+set-display: no streaming display, leaving the settings alone
 --- ME1
 [SystemSettings]<CR>
 ResX=1920<CR>
+ResY=1080<CR>
 MonitorIndex=2<CR>
 BorderlessWindow=True<CR>
 --- ME2

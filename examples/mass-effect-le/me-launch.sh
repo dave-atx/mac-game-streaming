@@ -13,7 +13,7 @@ launched() {
 }
 
 : >"$LOG"
-"$GS_HOME/examples/mass-effect-le/set-monitor.sh" >>"$LOG" 2>&1
+"$GS_HOME/examples/mass-effect-le/set-display.sh" >>"$LOG" 2>&1
 wine "C:\\Program Files (x86)\\Steam\\steam.exe" "$URL" >>"$LOG" 2>&1 &
 for attempt in 1 2 3; do
   i=0

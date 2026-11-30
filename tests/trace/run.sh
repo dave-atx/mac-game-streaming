@@ -15,10 +15,10 @@ STEAM="$WORK/home/prefix/drive_c/Program Files (x86)/Steam"
 VDF="$STEAM/userdata/1/config/localconfig.vdf"
 mkdir -p "$(dirname "$VDF")" "$WORK/tmp"
 CONFIG="$WORK/home/prefix/drive_c/Program Files (x86)/Steam/steamapps/common/Mass Effect Legendary Edition/Game"
-# ME1's settings file has CRLF line endings and a MonitorIndex; ME2's has neither key.
+# ME1's settings file has CRLF line endings, a MonitorIndex and both ResX / ResY; ME2's has only ResX.
 reset_settings() {
   mkdir -p "$CONFIG/ME1/BioGame/Config" "$CONFIG/ME2/BioGame/Config"
-  printf '[SystemSettings]\r\nResX=1920\r\nMonitorIndex=2\r\nBorderlessWindow=True\r\n' >"$CONFIG/ME1/BioGame/Config/GamerSettings.ini"
+  printf '[SystemSettings]\r\nResX=1920\r\nResY=1080\r\nMonitorIndex=2\r\nBorderlessWindow=True\r\n' >"$CONFIG/ME1/BioGame/Config/GamerSettings.ini"
   printf '[SystemSettings]\r\nResX=1920\r\n' >"$CONFIG/ME2/BioGame/Config/GamerSettings.ini"
 }
 show_settings() {  # NAME: append the script's output and both files to the trace, with the CRs visible
@@ -32,6 +32,8 @@ BUILTIN='1\tmain builtin active\t1512x982 at (0,0)\tpixels 3024x1964 @ 120Hz\tve
 LG='2\tmain active\t1920x1080 at (0,0)\tpixels 3840x2160 @ 60Hz\tvendor 0x1e6d model 0x7750\n'
 BUILTIN_SIDE='1\tbuiltin active\t1512x982 at (1920,0)\tpixels 3024x1964 @ 120Hz\tvendor 0x610 model 0xa04f\n'
 VIRTUAL='68\tactive\t1920x1080 at (1512,0)\tpixels 1920x1080 @ 60Hz\tvendor 0x5644 model 0x1\n'
+# An 11" iPad Pro (M4) client asking for its full-screen size.
+VIRTUAL_IPAD='70\tactive\t2420x1668 at (1512,0)\tpixels 2420x1668 @ 60Hz\tvendor 0x5644 model 0x1\n'
 reset_settings
 
 printf '"UserLocalConfigStore"\n{\n\t"Software"\n\t{\n\t\t"apps"\n\t\t{\n\t\t\t"1328670"\n\t\t\t{\n\t\t\t\t"LastPlayed"\t\t"1"\n\t\t\t}\n\t\t}\n\t}\n}\n' >"$VDF"
@@ -61,12 +63,14 @@ check() {  # NAME
 
 run setup-d3d "" 1 "$EX/setup-d3d.sh"; check setup-d3d
 DISPLAYS="$BUILTIN$VIRTUAL" run me-launch "EASteamLauncher.exe" 1 "$EX/me-launch.sh"; check me-launch
-reset_settings; DISPLAYS="$BUILTIN$VIRTUAL" run set-monitor-no-lg "" 1 "$EX/set-monitor.sh"
-show_settings set-monitor-no-lg; check set-monitor-no-lg
-reset_settings; DISPLAYS="$LG$BUILTIN_SIDE$VIRTUAL" run set-monitor-lg "" 1 "$EX/set-monitor.sh"
-show_settings set-monitor-lg; check set-monitor-lg
-reset_settings; DISPLAYS="$BUILTIN" run set-monitor-no-vdisplay "" 1 "$EX/set-monitor.sh"
-show_settings set-monitor-no-vdisplay; check set-monitor-no-vdisplay
+reset_settings; DISPLAYS="$BUILTIN$VIRTUAL" run set-display-no-lg "" 1 "$EX/set-display.sh"
+show_settings set-display-no-lg; check set-display-no-lg
+reset_settings; DISPLAYS="$LG$BUILTIN_SIDE$VIRTUAL" run set-display-lg "" 1 "$EX/set-display.sh"
+show_settings set-display-lg; check set-display-lg
+reset_settings; DISPLAYS="$BUILTIN$VIRTUAL_IPAD" run set-display-ipad "" 1 "$EX/set-display.sh"
+show_settings set-display-ipad; check set-display-ipad
+reset_settings; DISPLAYS="$BUILTIN" run set-display-no-vdisplay "" 1 "$EX/set-display.sh"
+show_settings set-display-no-vdisplay; check set-display-no-vdisplay
 run me-quit-idle "" 1 "$EX/me-quit.sh"; check me-quit-idle
 run me-quit-running "MassEffect1.exe" 0 "$EX/me-quit.sh"; check me-quit-running
 run set-launch-options "" 1 "$EX/set-launch-options.sh" 2; cat "$VDF" >>"$WORK/set-launch-options.txt"; check set-launch-options
