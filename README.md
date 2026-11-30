@@ -12,7 +12,10 @@ The guide is still being written. What's here so far:
 - `examples/mass-effect-le/`: launch, quit and setup scripts for Mass Effect Legendary Edition through Steam and the
   EA app, plus the matching Sunshine `apps.json` entries: one that stops at the game's launcher, and one each for
   ME1, ME2 and ME3 that presses through it (`skip-launcher.sh`; needs Sunshine's Accessibility permission and an
-  unlocked Mac).
+  unlocked Mac). The entries have no cover art (it belongs to the publisher): give each an `image-path` to a PNG of
+  your own, 2:3 portrait such as Steam's 600 x 900 library cover, or use Find Cover when editing an app in Sunshine's
+  web UI. Sunshine derives an app's id from its name and image, so after changing one, restart Sunshine and reopen
+  Moonlight.
 
 Configuration lives in `~/.config/mac-game-streaming/config.env`; start from `config.env.example`.
 
