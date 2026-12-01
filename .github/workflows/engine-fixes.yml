@@ -1,7 +1,7 @@
 name: Engine fixes
 
-# Builds winebus.so (SDL controllers) and winecoreaudio.so (crackle fix) for the pinned winecx-gptk runtime,
-# checks them against the runtime's originals, and uploads them. A tag named engine-fixes-* also publishes a
+# Builds winecoreaudio.so (crackle fix) for the pinned winecx-gptk runtime, checks it against the runtime's
+# original (and that the runtime's own winebus.so has SDL), and uploads them. A tag named engine-fixes-* also publishes a
 # release with a build provenance attestation (verify with `gh attestation verify <file> -R <this repo>`).
 
 # Runs on demand, on engine-fixes-* tags, and on pull requests that touch the build. (A push trigger can't
@@ -31,7 +31,6 @@ jobs:
           # Wine's configure runs under Rosetta (the engine is x86_64).
           arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
           brew install bison mingw-w64
-          command -v cmake >/dev/null || brew install cmake
 
       - name: Download the runtime
         run: |
