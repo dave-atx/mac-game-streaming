@@ -8,3 +8,8 @@ winecx `aa8cf4a` plus winecx-gptk's `patches/` series, and a second hunk applies
 stream follows the default output to another device. The patch keeps Bridgeplay's license, GPL-3.0. It patches Wine's
 `dlls/winecoreaudio.drv/coreaudio.c`, which is LGPL-2.1-or-later, so the patched file and the `winecoreaudio.so`
 built from it are distributed under GPL-3.0.
+
+Measured on an M3 Pro (built-in speakers, 48 kHz, 2026-12-01) with counters in `ca_render_cb`: ME LE asks for a
+512-frame period and the device accepts 15 - 4096, so the patch does halve the device buffer. Even stock, though, ME1
+itself had no underruns over several minutes of play (70 - 80 ms queued); only the ME LE launcher's streams ran short
+now and then. The crackle heard over the stream came from after Wine, so this patch didn't change it there.
