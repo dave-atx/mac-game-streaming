@@ -15,8 +15,22 @@ cd "$WINEPREFIX/drive_c/Program Files (x86)/Steam" || exit 1
 launched() {
   wine winedbg --command "info proc" 2>/dev/null | grep -qE "EASteamLauncher|MassEffect"
 }
+# me-quit.sh's detached half waits for EA's cloud sync, then runs wineserver -k. A launch started during
+# that wait got killed by it (2026-11-30: quit, relaunch 30 s later, black stream with nothing running).
+quit_pending() {
+  pid=$(cat "${TMPDIR:-/tmp}/me-quit.pid" 2>/dev/null) && [ -n "$pid" ] &&
+    ps -p "$pid" -o command= 2>/dev/null | grep -q 'me-quit\.sh --finish'
+}
 
 : >"$LOG"
+# Wait for it, so the bottle (and Steam) start fresh. Its own waits are bounded, so this is a backstop.
+i=0
+while quit_pending && [ $i -lt 300 ]; do
+  [ $i = 0 ] && echo "me-launch: waiting for the last quit to stop the bottle" >>"$LOG"
+  sleep 1
+  i=$((i + 1))
+done
+quit_pending && echo "me-launch: the last quit is still running after 300 s, launching anyway" >>"$LOG"
 "$EX/set-display.sh" >>"$LOG" 2>&1
 skip=0
 if [ -n "$GAME" ]; then

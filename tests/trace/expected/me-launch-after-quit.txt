@@ -1,0 +1,8 @@
+vdisplay list
+wine C:\Program Files (x86)\Steam\steam.exe steam://rungameid/1328670
+wine winedbg --command info proc
+exit 0
+me-launch: waiting for the last quit to stop the bottle
+set-display: ME1 MonitorIndex already 1
+set-display: ME1 ResX already 1920
+set-display: ME1 ResY already 1080

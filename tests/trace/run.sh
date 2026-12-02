@@ -78,6 +78,15 @@ run set-launch-options "" 1 "$EX/set-launch-options.sh" 2; cat "$VDF" >>"$WORK/s
 # A per-game entry: preselect ME3 (Steam closed), then hand over to skip-launcher.sh, which finds no launcher here.
 DISPLAYS="$BUILTIN$VIRTUAL" run me-launch-me3 "EASteamLauncher.exe" 1 "$EX/me-launch.sh" 3
 cat "$WORK/tmp/me-launch.log" "$VDF" >>"$WORK/me-launch-me3.txt"; check me-launch-me3
+# A relaunch while the last quit's detached half is still waiting on EA's sync: me-launch waits for it to end.
+mkdir -p "$WORK/quit"
+printf '#!/bin/sh\nsleep 2\n' >"$WORK/quit/me-quit.sh"
+/bin/sh "$WORK/quit/me-quit.sh" --finish &
+echo $! >"$WORK/tmp/me-quit.pid"
+DISPLAYS="$BUILTIN$VIRTUAL" run me-launch-after-quit "EASteamLauncher.exe" 1 "$EX/me-launch.sh"
+cat "$WORK/tmp/me-launch.log" >>"$WORK/me-launch-after-quit.txt"
+kill -0 "$(cat "$WORK/tmp/me-quit.pid")" 2>/dev/null && echo "me-launch didn't wait for the quit" >>"$WORK/me-launch-after-quit.txt"
+rm -f "$WORK/tmp/me-quit.pid"; check me-launch-after-quit
 run gs-help "" 1 "$REPO/scripts/gs" help; cat "$WORK/gs-help.txt.stdout" >>"$WORK/gs-help.txt"; check gs-help
 GS_CONFIG_OVERRIDE=/nonexistent run no-config "" 1 "$REPO/scripts/gs" status
 cat "$WORK/no-config.txt.stdout" >>"$WORK/no-config.txt"; check no-config

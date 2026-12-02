@@ -6,13 +6,19 @@
 # shows "Your latest sync was interrupted" (EC:10608). So close the game, then wait for the sync:
 # EADesktop logs "Post game cloud sync completed successfully" and then shuts itself down.
 # That wait runs detached (this script re-runs itself with --finish) so Sunshine's undo, and with it
-# Moonlight's quit request, returns as soon as the game window is gone.
+# Moonlight's quit request, returns as soon as the game window is gone. While that half runs, its pid is
+# in me-quit.pid and me-launch.sh waits for it: a launch during the wait would be killed by its wineserver -k.
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)"
 . "$GS_HOME/scripts/wine-env.sh"
 LOG="${TMPDIR:-/tmp}/me-quit.log"
+PIDFILE="${TMPDIR:-/tmp}/me-quit.pid"
 EALOG="$WINEPREFIX/drive_c/ProgramData/EA Desktop/Logs/EADesktop.log"
 exec >>"$LOG" 2>&1
 echo "== $(date)"
+if [ "${1:-}" = --finish ]; then
+  echo $$ >"$PIDFILE"
+  trap 'rm -f "$PIDFILE"' EXIT
+fi
 
 procs() { wine winedbg --command "info proc" 2>/dev/null; }
 running() { procs | grep -qE "$1"; }
