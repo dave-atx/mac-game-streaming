@@ -7,7 +7,9 @@ The guide is still being written. What's here so far:
 
 - `vdisplay/`: a headless virtual display for Sunshine to capture (`make install`).
 - `scripts/gs`: status and control for the whole setup (`gs status`, `gs up`, `gs down`, `gs quit`, `gs logs`).
-- `scripts/build-engine-fixes.sh`: rebuilds the engine's `winecoreaudio.so` with an audio crackle fix.
+- The Wine engine is dappermint/winecx-gptk **runtime-v4.9.0**, used as released: download `Libraries.tar.gz` from
+  its release (SHA-256 `9842da3ec082536a8b872dced01575eeb67fab42a2834bf9b00db82bdeba1717`), unpack it and point
+  `GS_RUNTIME` at its `Libraries` folder. From 4.9.0 its `winebus.so` has SDL, so controllers work without a rebuild.
 - `examples/mass-effect-le/`: launch, quit and setup scripts for Mass Effect Legendary Edition through Steam and the
   EA app, plus the matching Sunshine `apps.json` entries: one that stops at the game's launcher, and one each for
   ME1, ME2 and ME3 that presses through it (`skip-launcher.sh`; needs Sunshine's Accessibility permission and an
@@ -21,4 +23,4 @@ Configuration lives in `~/.config/mac-game-streaming/config.env`; start from `co
 Tests: `tests/trace/run.sh` checks what the scripts would run, without Wine or a game. See `AGENTS.md` for the
 full check list.
 
-License: MIT (`LICENSE`), except `patches/`, which is GPL-3.0 (`patches/README.md`).
+License: MIT (`LICENSE`).

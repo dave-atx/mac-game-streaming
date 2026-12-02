@@ -6,8 +6,8 @@ incidents, not style.
 
 ## Layout and config
 
-- `scripts/`: `gs` (status / control), `wine-env.sh` (loads config, sets up Wine), `build-engine-fixes.sh`,
-  `sunshine/` (helpers Sunshine runs around a stream).
+- `scripts/`: `gs` (status / control), `wine-env.sh` (loads config, sets up Wine), `sunshine/` (helpers Sunshine
+  runs around a stream).
 - `examples/mass-effect-le/`: the worked example (Steam + EA app). Game-specific code goes in an example folder,
   never in `scripts/`.
 - `vdisplay/`: Objective-C. Keep it ObjC (not Swift): `VDVirtualDisplay.{h,m}` is meant to move into Sunshine's
@@ -55,16 +55,14 @@ tests/trace/run.sh
 `tests/trace/run.sh` runs the scripts against stand-in `wine` / `wineserver` / `cp` / `pgrep` in a fake HOME and
 compares the commands they would run with `tests/trace/expected/`. After an intended behavior change, run it with
 `--update` and review the diff of `expected/` like code. Anything that needs a real game, display or Wine (a
-stream, `vdisplay start`, `build-engine-fixes.sh`) isn't covered; say so when reporting a change as tested.
+stream, `vdisplay start`) isn't covered; say so when reporting a change as tested.
 
 CI (`.github/workflows/ci.yml`) runs the same three steps on a macOS runner.
 
-`.github/workflows/engine-fixes.yml` builds the engine modules for the runtime pinned in
-`scripts/build-engine-fixes.sh` (`RUNTIME_TAG`, `RUNTIME_SHA256`), checks them with
-`scripts/package-engine-fixes.sh` (x86_64, exports identical to the runtime's original, the runtime's winebus has SDL), and
-releases them on `engine-fixes-*` tags with a provenance attestation. Moving to a new runtime means updating the
-pins (tag, hash, `WINECX_COMMIT`, `GPTK_COMMIT`) together and tagging a new release. The checks don't prove a controller works:
-that still needs a game.
+The engine is the stock winecx-gptk runtime; the release and its hash are pinned in `README.md` and
+`config.env.example`. Nothing here rebuilds engine modules any more. Until runtime-v4.9.0 a pipeline rebuilt
+`winebus.so` with SDL, and briefly `winecoreaudio.so` with Bridgeplay's render-buffer patch, which made no
+measurable difference on an M3 Pro (see git history before its removal if a future runtime needs a module rebuilt).
 
 ## Style
 
