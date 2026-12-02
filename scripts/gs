@@ -44,6 +44,16 @@ cmd_status() {
   if v=$(vdisplay status 2>&1); then row "$OK" "Display" "${v#vdisplay: }"
   else row "$DIM-$END" "Display" "${v#vdisplay: } ${DIM}(created when a stream starts)${END}"; fi
 
+  # Heavy swap stalls every process now and then, Sunshine's audio capture included: on 2026-12-01, with 24 GB
+  # swapped out on an 18 GB Mac, the tap went quiet for up to 377 ms and the stream crackled. Swap only shrinks
+  # with a restart, so warn above a few GB, or whenever macOS reports memory pressure (level 2 warn, 4 critical).
+  swap_mb=$(sysctl -n vm.swapusage 2>/dev/null | sed -n 's/.*used = \([0-9.]*\)M.*/\1/p' | cut -d. -f1)
+  pressure=$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || echo 1)
+  swap_gb=$(awk -v m="${swap_mb:-0}" 'BEGIN { printf "%.1f", m / 1024 }')
+  if [ "${swap_mb:-0}" -gt 4096 ] || [ "$pressure" -gt 1 ]; then
+    row "$NO" "Memory" "${swap_gb} GB swapped out$([ "$pressure" -gt 1 ] && echo ", under pressure") ${DIM}(stutter and audio crackle likely: restart the Mac, quit browsers before streaming)${END}"
+  else row "$OK" "Memory" "${swap_gb} GB swapped out"; fi
+
   if pgrep -qx wineserver; then row "$OK" "Bottle" "running: $(wine_procs)"
   else row "$DIM-$END" "Bottle" "stopped"; fi
 
