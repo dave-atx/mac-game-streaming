@@ -5,7 +5,7 @@ set -u
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/.." && pwd)"
 . "$GS_HOME/scripts/wine-env.sh"
 
-SUNSHINE_APP="${SUNSHINE_APP:-$HOME/src/sunshine-macos-gamepads/build/Sunshine.app}"
+SUNSHINE_APP="${SUNSHINE_APP:-/Applications/Sunshine.app}"
 SUNSHINE_BIN="$SUNSHINE_APP/Contents/MacOS/Sunshine"
 SUNSHINE_LOG="$HOME/.config/sunshine/sunshine.log"
 EALOG="$WINEPREFIX/drive_c/ProgramData/EA Desktop/Logs/EADesktop.log"
