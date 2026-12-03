@@ -17,6 +17,10 @@ The guide is still being written. What's here so far:
   your own, 2:3 portrait such as Steam's 600 x 900 library cover, or use Find Cover when editing an app in Sunshine's
   web UI. Sunshine derives an app's id from its name and image, so after changing one, restart Sunshine and reopen
   Moonlight.
+  Run `examples/mass-effect-le/setup-openal.sh` once, with ME1 not running: it swaps ME1's Creative OpenAL
+  for OpenAL Soft 1.25.2 (download pinned by SHA-256, original kept as `OpenAL32.dll.creative`), which stops ME1's
+  crackling audio under Wine. Steam's "verify files" undoes it, so run it again after one; `--revert` puts the
+  original back.
 
 Configuration lives in `~/.config/mac-game-streaming/config.env`; start from `config.env.example`.
 

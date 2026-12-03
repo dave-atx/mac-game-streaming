@@ -1,0 +1,4 @@
+pgrep -qf MassEffect1.exe
+exit 1
+setup-openal: WORK/bad.zip doesn't match the pinned SHA-256 for OpenAL Soft 1.25.2; nothing changed
+creative

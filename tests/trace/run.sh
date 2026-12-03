@@ -45,7 +45,7 @@ run() {
   : >"$out"
   env -i HOME="$WORK/home" PATH="$HERE/shim:/usr/bin:/bin" TMPDIR="$WORK/tmp/" TRACE="$out" \
     GS_CONFIG="${GS_CONFIG_OVERRIDE:-$HERE/config.env}" FAKE_PROCS="$procs" PGREP_RC="$rc" FAKE_DISPLAYS="${DISPLAYS:-}" \
-    SKIP_LAUNCHER_TIMEOUT=0 \
+    SKIP_LAUNCHER_TIMEOUT=0 OPENAL_SOFT_ZIP="${OPENAL_SOFT_ZIP:-}" \
     /bin/sh "$script" "$@" >>"$out.stdout" 2>&1
   status=$?
   # me-quit finishes in the background (--finish); wait for it so the trace is complete.
@@ -63,6 +63,11 @@ check() {  # NAME
 }
 
 run setup-d3d "" 1 "$EX/setup-d3d.sh"; check setup-d3d
+# A zip that doesn't match the pinned hash: setup-openal.sh refuses and copies nothing.
+mkdir -p "$CONFIG/ME1/Binaries/Win64"; echo creative >"$CONFIG/ME1/Binaries/Win64/OpenAL32.dll"; echo junk >"$WORK/bad.zip"
+OPENAL_SOFT_ZIP="$WORK/bad.zip" run setup-openal-bad-zip "" 1 "$EX/setup-openal.sh"
+sed "s#$WORK/#WORK/#g" "$WORK/setup-openal-bad-zip.txt.stdout" >>"$WORK/setup-openal-bad-zip.txt"
+cat "$CONFIG/ME1/Binaries/Win64/OpenAL32.dll" >>"$WORK/setup-openal-bad-zip.txt"; check setup-openal-bad-zip
 DISPLAYS="$BUILTIN$VIRTUAL" run me-launch "EASteamLauncher.exe" 1 "$EX/me-launch.sh"; check me-launch
 reset_settings; DISPLAYS="$BUILTIN$VIRTUAL" run set-display-no-lg "" 1 "$EX/set-display.sh"
 show_settings set-display-no-lg; check set-display-no-lg
