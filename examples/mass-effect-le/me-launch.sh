@@ -42,7 +42,8 @@ if [ -n "$GAME" ]; then
     echo "me-launch: couldn't preselect ME$GAME; the launcher will wait for a press" >>"$LOG"
   fi
 fi
-wine "C:\\Program Files (x86)\\Steam\\steam.exe" "$URL" >>"$LOG" 2>&1 &
+# -silent: start without Steam's window, whose store page and ads otherwise animate on the host's screen all stream.
+wine "C:\\Program Files (x86)\\Steam\\steam.exe" -silent "$URL" >>"$LOG" 2>&1 &
 for attempt in 1 2 3; do
   i=0
   while [ $i -lt 20 ]; do

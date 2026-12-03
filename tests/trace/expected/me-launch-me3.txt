@@ -1,6 +1,6 @@
 vdisplay list
 pgrep -qf steam\.exe
-wine C:\Program Files (x86)\Steam\steam.exe steam://rungameid/1328670
+wine C:\Program Files (x86)\Steam\steam.exe -silent steam://rungameid/1328670
 wine winedbg --command info proc
 exit 1
 set-display: ME1 MonitorIndex 2 -> 1
