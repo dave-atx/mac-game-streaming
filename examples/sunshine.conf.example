@@ -1,15 +1,13 @@
-# Lines to add to ~/.config/sunshine/sunshine.conf, for the gamepad fork (dave-atx/sunshine-macos-gamepads 2026.12.0
-# or later).
+# Lines to add to ~/.config/sunshine/sunshine.conf, for the fork (dave-atx/sunshine-macos-gamepads 2026.12.1 or
+# later).
 
-# The virtual display's device id. vdisplay always uses vendor 0x5644, model 1, serial 0x53554E31, and with the
-# libdisplaydevice fix (LizardByte/libdisplaydevice#332, in the fork's releases) the id is a hash of just those, so
-# it's the same on every Mac. Without that fix the id changes every time the display is created.
-output_name = macos-cg-8362b26f6b4599bd
+# Give each stream its own display, made at the client's resolution and removed afterwards.
+virtual_display = enabled
 
-# Capture only the game's windows. Wine games show up as "wine".
+# Capture only the game's windows, and keep them on the virtual display. Wine games show up as "wine".
 capture_apps = [wine]
 
-# OpenJoystickDriver: socketPath from `ojd --json access status`, and a token with the Control scope.
-ojd_socket_path = /var/folders/.../T/com.openjoystickdriver.endpoint.sock
-ojd_token = ojd_...
+# Controllers through OpenJoystickDriver, with rumble back to the client.
+controller = enabled
+ojd_gamepads = enabled
 ojd_rumble = enabled

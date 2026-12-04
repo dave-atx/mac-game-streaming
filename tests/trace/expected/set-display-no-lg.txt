@@ -1,4 +1,3 @@
-vdisplay list
 exit 0
 set-display: ME1 MonitorIndex 2 -> 1
 set-display: ME1 ResX already 1920

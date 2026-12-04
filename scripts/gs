@@ -1,5 +1,5 @@
 #!/bin/sh
-# gs: check and control the game-streaming setup (Sunshine, OpenJoystickDriver, vdisplay, the Wine bottle).
+# gs: check and control the game-streaming setup (Sunshine, OpenJoystickDriver, the Wine bottle).
 # Install: ln -s "$PWD/scripts/gs" ~/.local/bin/gs
 set -u
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/.." && pwd)"
@@ -22,15 +22,37 @@ ojd_state() { ojd --json status 2>/dev/null | python3 -I -c 'import json,sys; pr
 screen_sharing() { netstat -an -p tcp 2>/dev/null | grep -qE '[.:]5900 +[^ ]+ +ESTABLISHED'; }
 SS_WARNING="This Mac was unlocked over Screen Sharing, so it locks again when Screen Sharing disconnects (including when the iPad suspends the app in the background). Keep Screen Sharing open in the foreground on the iPad, with Auto-Lock off, for the whole stream."
 
+# One line "STATE|DISPLAY": STATE is ok, locked or asleep; DISPLAY is Sunshine's virtual display (vendor 0x5644)
+# as "id WxH", or empty. Sunshine's virtual_display refuses to start a stream unless STATE is ok.
+display_state() {
+  osascript -l JavaScript -e '
+ObjC.import("CoreGraphics"); ObjC.import("AppKit");
+const s = ObjC.castRefToObject($.CGSessionCopyCurrentDictionary());
+const locked = s.isNil() ? true : ObjC.unwrap(s.objectForKey("CGSSessionScreenIsLocked")) === true;
+const asleep = $.CGDisplayIsAsleep($.CGMainDisplayID());
+let vd = "";
+const screens = $.NSScreen.screens;
+for (let i = 0; i < screens.count; i++) {
+  const id = ObjC.unwrap(screens.objectAtIndex(i).deviceDescription.objectForKey("NSScreenNumber"));
+  if ($.CGDisplayVendorNumber(id) === 0x5644) vd = id + " " + $.CGDisplayPixelsWide(id) + "x" + $.CGDisplayPixelsHigh(id);
+}
+(locked ? "locked" : asleep ? "asleep" : "ok") + "|" + vd' 2>/dev/null || echo "locked|"
+}
+mac_ok() { [ "$(display_state | cut -d'|' -f1)" = ok ]; }
+
 wine_procs() { wine winedbg --command "info proc" 2>/dev/null | sed -n "s/.*'\(.*\)'.*/\1/p" | grep -vE '^(start|winedbg|services|winedevice|plugplay|svchost|rpcss|lsass|explorer|steamwebhelper|conhost)\.exe$' | sort -u | tr '\n' ' '; }
 
 cmd_status() {
-  # Can a stream start? vdisplay refuses while locked or asleep, and then Moonlight just shows an error.
-  if reason=$(vdisplay check 2>&1); then row "$OK" "Mac" "unlocked, displays awake"
-  else row "$NO" "Mac" "$reason ${DIM}(a stream can't start; unlock it first)${END}"; fi
+  # Can a stream start? Sunshine's virtual display refuses while locked or asleep, and Moonlight shows an error.
+  state=$(display_state); mac=${state%%|*}; vd=${state#*|}
+  case "$mac" in
+    ok) row "$OK" "Mac" "unlocked, displays awake" ;;
+    asleep) row "$NO" "Mac" "the displays are asleep ${DIM}(a stream can't start; wake and unlock it first)${END}" ;;
+    *) row "$NO" "Mac" "the Mac is locked ${DIM}(a stream can't start; unlock it first)${END}" ;;
+  esac
 
   if screen_sharing; then
-    if vdisplay check >/dev/null 2>&1; then row "$NO" "Sharing" "connected; ${DIM}the Mac locks again when it disconnects: keep it open${END}"
+    if [ "$mac" = ok ]; then row "$NO" "Sharing" "connected; ${DIM}the Mac locks again when it disconnects: keep it open${END}"
     else row "$OK" "Sharing" "connected"; fi
   else row "$DIM-$END" "Sharing" "not connected"; fi
 
@@ -41,8 +63,8 @@ cmd_status() {
   if [ "$state" = Running ]; then row "$OK" "Joystick" "OpenJoystickDriver running"
   else row "$NO" "Joystick" "OpenJoystickDriver $state ${DIM}(gs up)${END}"; fi
 
-  if v=$(vdisplay status 2>&1); then row "$OK" "Display" "${v#vdisplay: }"
-  else row "$DIM-$END" "Display" "${v#vdisplay: } ${DIM}(created when a stream starts)${END}"; fi
+  if [ -n "$vd" ]; then row "$OK" "Display" "virtual display ${vd% *} at ${vd#* }"
+  else row "$DIM-$END" "Display" "no virtual display ${DIM}(Sunshine creates one when a stream starts)${END}"; fi
 
   # Heavy swap stalls every process now and then, Sunshine's audio capture included: on 2026-12-01, with 24 GB
   # swapped out on an 18 GB Mac, the tap went quiet for up to 377 ms and the stream crackled. Swap only shrinks
@@ -113,7 +135,7 @@ cmd_watch() {
   was=0
   while :; do
     now=0
-    if screen_sharing && vdisplay check >/dev/null 2>&1; then now=1; fi
+    if screen_sharing && mac_ok; then now=1; fi
     if [ $now = 1 ] && [ $was = 0 ]; then
       /usr/bin/osascript -e 'on run argv' -e 'display alert "Keep Screen Sharing connected" message (item 1 of argv) as warning giving up after 60' -e 'end run' "$SS_WARNING" >/dev/null 2>&1 &
     fi

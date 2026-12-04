@@ -20,8 +20,6 @@ jobs:
             examples/mass-effect-le/*.sh tests/trace/run.sh tests/trace/shim/*
 
       # Compile check only: creating a virtual display needs a logged-in WindowServer session.
-      - name: Build vdisplay
-        run: make -C vdisplay
 
       - name: Lint examples
         run: |

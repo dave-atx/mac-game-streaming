@@ -3,15 +3,34 @@
 Stream Windows games from a Mac to an Apple TV with Sunshine and Moonlight: a free Wine engine instead of
 CrossOver, a virtual display that keeps the stream off your desktop, and a controller with rumble.
 
+## Why a virtual display
+
+Sunshine normally streams one of your Mac's screens. For a game on the TV that means changing that screen's
+resolution to match the TV, and everything on it ends up in the stream: the desktop, the Dock, notifications, whatever
+else is open. The usual ways around it are a dummy HDMI plug or a paid display utility.
+
+The [Sunshine fork](https://github.com/dave-atx/sunshine-macos-gamepads) this guide uses creates a display of its own
+for each stream instead (`virtual_display = enabled`), and removes it when the stream ends:
+
+- **Made to the client's size.** 1920x1080 for an Apple TV set to 1080p, the iPad's own resolution and shape for an
+  iPad. The game renders at exactly what the client shows, with no scaling or black bars.
+- **Your screens stay as they are.** The display is added next to them, so their resolution, your desktop and your
+  windows don't change. Only the game is streamed (`capture_apps`), so nothing else on the Mac shows up on the TV.
+- **The game lands on it.** Launchers and other windows that open on the main display are moved onto it, small ones
+  centered. Games that pick a monitor by number get it from Sunshine (`set-display.sh` in the example does this).
+- **Safe with a locked Mac.** Adding or removing a display while the Mac is locked once wedged macOS's window server
+  until a forced restart, so Sunshine won't start a stream while the Mac is locked, and Moonlight says why.
+
+## What's here
+
 The guide is still being written. What's here so far:
 
-- Sunshine with macOS gamepads: the signed, notarized DMG from
+- Sunshine with a virtual display and macOS gamepads: the signed, notarized DMG from
   [dave-atx/sunshine-macos-gamepads releases](https://github.com/dave-atx/sunshine-macos-gamepads/releases)
-  (2026.12.0 or later), installed in /Applications, where `gs` looks for it by default (`SUNSHINE_APP` in
+  (2026.12.1 or later), installed in /Applications, where `gs` looks for it by default (`SUNSHINE_APP` in
   `config.env` points elsewhere, such as a build from source). `examples/sunshine.conf.example` has the settings.
 - [OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver) (OJD) 0.6.1 or later: Sunshine
-  publishes each Moonlight controller through it as a virtual gamepad, and `gs up` starts it.
-- `vdisplay/`: a headless virtual display for Sunshine to capture (`make install`).
+  publishes each Moonlight controller through it as a virtual gamepad, rumble included, and `gs up` starts it.
 - `scripts/gs`: status and control for the whole setup (`gs status`, `gs up`, `gs down`, `gs quit`, `gs logs`).
 - The Wine engine is dappermint/winecx-gptk **runtime-v4.9.0**, used as released: download `Libraries.tar.gz` from
   its release (SHA-256 `9842da3ec082536a8b872dced01575eeb67fab42a2834bf9b00db82bdeba1717`), unpack it and point

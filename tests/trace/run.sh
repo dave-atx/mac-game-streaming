@@ -28,12 +28,10 @@ show_settings() {  # NAME: append the script's output and both files to the trac
     sed 's/\r$/<CR>/' "$CONFIG/ME$n/BioGame/Config/GamerSettings.ini" >>"$WORK/$1.txt"
   done
 }
-BUILTIN='1\tmain builtin active\t1512x982 at (0,0)\tpixels 3024x1964 @ 120Hz\tvendor 0x610 model 0xa04f\n'
-LG='2\tmain active\t1920x1080 at (0,0)\tpixels 3840x2160 @ 60Hz\tvendor 0x1e6d model 0x7750\n'
-BUILTIN_SIDE='1\tbuiltin active\t1512x982 at (1920,0)\tpixels 3024x1964 @ 120Hz\tvendor 0x610 model 0xa04f\n'
-VIRTUAL='68\tactive\t1920x1080 at (1512,0)\tpixels 1920x1080 @ 60Hz\tvendor 0x5644 model 0x1\n'
-# An 11" iPad Pro (M4) client asking for its full-screen size.
-VIRTUAL_IPAD='70\tactive\t2420x1668 at (1512,0)\tpixels 2420x1668 @ 60Hz\tvendor 0x5644 model 0x1\n'
+# What Sunshine passes for its virtual display: "index width height". The index counts Wine's monitors, main first.
+VD_NO_LG='1 1920 1080'        # built-in (main), virtual
+VD_LG='2 1920 1080'           # LG (main), built-in, virtual
+VD_IPAD='1 2420 1668'         # an 11" iPad Pro (M4) client asking for its full-screen size
 reset_settings
 
 printf '"UserLocalConfigStore"\n{\n\t"Software"\n\t{\n\t\t"apps"\n\t\t{\n\t\t\t"1328670"\n\t\t\t{\n\t\t\t\t"LastPlayed"\t\t"1"\n\t\t\t}\n\t\t}\n\t}\n}\n' >"$VDF"
@@ -43,16 +41,21 @@ run() {
   name=$1 procs=$2 rc=$3 script=$4; shift 4
   out="$WORK/$name.txt"
   : >"$out"
+  # shellcheck disable=SC2086 # VD is "index width height" on purpose
+  set -- ${VD:+SUNSHINE_VIRTUAL_DISPLAY_INDEX=${VD%% *}} ${VD:+SUNSHINE_CLIENT_WIDTH=$(echo "$VD" | cut -d' ' -f2)} \
+    ${VD:+SUNSHINE_CLIENT_HEIGHT=${VD##* }} /bin/sh "$script" "$@"
   env -i HOME="$WORK/home" PATH="$HERE/shim:/usr/bin:/bin" TMPDIR="$WORK/tmp/" TRACE="$out" \
-    GS_CONFIG="${GS_CONFIG_OVERRIDE:-$HERE/config.env}" FAKE_PROCS="$procs" PGREP_RC="$rc" FAKE_DISPLAYS="${DISPLAYS:-}" \
+    GS_CONFIG="${GS_CONFIG_OVERRIDE:-$HERE/config.env}" FAKE_PROCS="$procs" PGREP_RC="$rc" \
     SKIP_LAUNCHER_TIMEOUT=0 OPENAL_SOFT_ZIP="${OPENAL_SOFT_ZIP:-}" \
-    /bin/sh "$script" "$@" >>"$out.stdout" 2>&1
+    "$@" >>"$out.stdout" 2>&1
   status=$?
   # me-quit finishes in the background (--finish); wait for it so the trace is complete.
   case "$name" in me-quit-running)
     i=0; while [ $i -lt 20 ] && ! grep -q '^wineserver -k' "$out"; do sleep 1; i=$((i + 1)); done ;;
   esac
   echo "exit $status" >>"$out"
+  # POSIX sh keeps a VAR=value given before a function call after it returns; don't let it reach the next run.
+  unset VD
 }
 
 check() {  # NAME
@@ -68,27 +71,27 @@ mkdir -p "$CONFIG/ME1/Binaries/Win64"; echo creative >"$CONFIG/ME1/Binaries/Win6
 OPENAL_SOFT_ZIP="$WORK/bad.zip" run setup-openal-bad-zip "" 1 "$EX/setup-openal.sh"
 sed "s#$WORK/#WORK/#g" "$WORK/setup-openal-bad-zip.txt.stdout" >>"$WORK/setup-openal-bad-zip.txt"
 cat "$CONFIG/ME1/Binaries/Win64/OpenAL32.dll" >>"$WORK/setup-openal-bad-zip.txt"; check setup-openal-bad-zip
-DISPLAYS="$BUILTIN$VIRTUAL" run me-launch "EASteamLauncher.exe" 1 "$EX/me-launch.sh"; check me-launch
-reset_settings; DISPLAYS="$BUILTIN$VIRTUAL" run set-display-no-lg "" 1 "$EX/set-display.sh"
+VD="$VD_NO_LG" run me-launch "EASteamLauncher.exe" 1 "$EX/me-launch.sh"; check me-launch
+reset_settings; VD="$VD_NO_LG" run set-display-no-lg "" 1 "$EX/set-display.sh"
 show_settings set-display-no-lg; check set-display-no-lg
-reset_settings; DISPLAYS="$LG$BUILTIN_SIDE$VIRTUAL" run set-display-lg "" 1 "$EX/set-display.sh"
+reset_settings; VD="$VD_LG" run set-display-lg "" 1 "$EX/set-display.sh"
 show_settings set-display-lg; check set-display-lg
-reset_settings; DISPLAYS="$BUILTIN$VIRTUAL_IPAD" run set-display-ipad "" 1 "$EX/set-display.sh"
+reset_settings; VD="$VD_IPAD" run set-display-ipad "" 1 "$EX/set-display.sh"
 show_settings set-display-ipad; check set-display-ipad
-reset_settings; DISPLAYS="$BUILTIN" run set-display-no-vdisplay "" 1 "$EX/set-display.sh"
-show_settings set-display-no-vdisplay; check set-display-no-vdisplay
+reset_settings; run set-display-no-display "" 1 "$EX/set-display.sh"
+show_settings set-display-no-display; check set-display-no-display
 run me-quit-idle "" 1 "$EX/me-quit.sh"; check me-quit-idle
 run me-quit-running "MassEffect1.exe" 0 "$EX/me-quit.sh"; check me-quit-running
 run set-launch-options "" 1 "$EX/set-launch-options.sh" 2; cat "$VDF" >>"$WORK/set-launch-options.txt"; check set-launch-options
 # A per-game entry: preselect ME3 (Steam closed), then hand over to skip-launcher.sh, which finds no launcher here.
-DISPLAYS="$BUILTIN$VIRTUAL" run me-launch-me3 "EASteamLauncher.exe" 1 "$EX/me-launch.sh" 3
+VD="$VD_NO_LG" run me-launch-me3 "EASteamLauncher.exe" 1 "$EX/me-launch.sh" 3
 cat "$WORK/tmp/me-launch.log" "$VDF" >>"$WORK/me-launch-me3.txt"; check me-launch-me3
 # A relaunch while the last quit's detached half is still waiting on EA's sync: me-launch waits for it to end.
 mkdir -p "$WORK/quit"
 printf '#!/bin/sh\nsleep 2\n' >"$WORK/quit/me-quit.sh"
 /bin/sh "$WORK/quit/me-quit.sh" --finish &
 echo $! >"$WORK/tmp/me-quit.pid"
-DISPLAYS="$BUILTIN$VIRTUAL" run me-launch-after-quit "EASteamLauncher.exe" 1 "$EX/me-launch.sh"
+VD="$VD_NO_LG" run me-launch-after-quit "EASteamLauncher.exe" 1 "$EX/me-launch.sh"
 cat "$WORK/tmp/me-launch.log" >>"$WORK/me-launch-after-quit.txt"
 kill -0 "$(cat "$WORK/tmp/me-quit.pid")" 2>/dev/null && echo "me-launch didn't wait for the quit" >>"$WORK/me-launch-after-quit.txt"
 rm -f "$WORK/tmp/me-quit.pid"; check me-launch-after-quit

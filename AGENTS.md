@@ -10,8 +10,8 @@ incidents, not style.
   runs around a stream).
 - `examples/mass-effect-le/`: the worked example (Steam + EA app). Game-specific code goes in an example folder,
   never in `scripts/`.
-- `vdisplay/`: Objective-C. Keep it ObjC (not Swift): `VDVirtualDisplay.{h,m}` is meant to move into Sunshine's
-  `src/platform/macos`, which has no Swift.
+- The virtual display lives in the Sunshine fork (`virtual_display`, dave-atx/sunshine-macos-gamepads 2026.12.1+),
+  not here. Scripts find it through Sunshine's `SUNSHINE_VIRTUAL_DISPLAY_INDEX` / `SUNSHINE_CLIENT_WIDTH` / `HEIGHT`.
 - **No hard-coded paths.** Every script sets `GS_HOME` (the repo root, via `realpath "$0"`) and sources
   `scripts/wine-env.sh`, which reads `~/.config/mac-game-streaming/config.env` (or `$GS_CONFIG`). A new setting is
   optional with a default, or goes in `config.env.example` with a comment.
@@ -19,10 +19,10 @@ incidents, not style.
 
 ## Rules from incidents
 
-- **Never create or destroy a virtual display while the Mac is locked or its displays are asleep**, and never
-  force-wake displays (`caffeinate -u`, `IOPMAssertionDeclareUserActivity`) while a display hotplug may be pending.
-  Doing both wedged WindowServer until a forced restart. `vdisplay start` refuses while locked and `stop` defers
-  removal until unlock; keep it that way. Test those paths with `touch $TMPDIR/vdisplay/simulate-lock`.
+- **Never create or destroy a display while the Mac is locked or its displays are asleep**, and never force-wake
+  displays (`caffeinate -u`, `IOPMAssertionDeclareUserActivity`) while a display hotplug may be pending. Doing both
+  wedged WindowServer until a forced restart. Sunshine's virtual display refuses to start while locked and defers
+  removal until unlock; scripts here mustn't add, remove or wake displays either.
 - **Never stop a bottle with a bare `wineserver -k` while a launcher may be syncing.** Killing Wine during the EA
   app's post-game cloud upload leaves a server-side lock, and the next launch fails with EC:10608. Use the
   example's quit script (`GS_QUIT`).
@@ -48,16 +48,15 @@ Run before committing:
 
 ```sh
 shellcheck -x -S warning scripts/gs scripts/*.sh scripts/sunshine/*.sh examples/*/*.sh tests/trace/run.sh tests/trace/shim/*
-make -C vdisplay
 tests/trace/run.sh
 ```
 
 `tests/trace/run.sh` runs the scripts against stand-in `wine` / `wineserver` / `cp` / `pgrep` in a fake HOME and
 compares the commands they would run with `tests/trace/expected/`. After an intended behavior change, run it with
 `--update` and review the diff of `expected/` like code. Anything that needs a real game, display or Wine (a
-stream, `vdisplay start`) isn't covered; say so when reporting a change as tested.
+stream, Sunshine's virtual display) isn't covered; say so when reporting a change as tested.
 
-CI (`.github/workflows/ci.yml`) runs the same three steps on a macOS runner.
+CI (`.github/workflows/ci.yml`) runs the same two steps on a macOS runner.
 
 The engine is the stock winecx-gptk runtime; the release and its hash are pinned in `README.md` and
 `config.env.example`. Nothing here rebuilds engine modules any more. Until runtime-v4.9.0 a pipeline rebuilt

@@ -1,4 +1,3 @@
-vdisplay list
 exit 0
 set-display: no streaming display, leaving the settings alone
 --- ME1

@@ -6,36 +6,22 @@
 # (no LG: 0=built-in, 1=virtual). A fixed index breaks as soon as a display is plugged or unplugged: the game falls
 # back to the main display, and the stream shows an empty desktop.
 #
-# Size: ResX / ResY follow the streaming display, which vdisplay creates at the size the Moonlight client asked for
+# Size: ResX / ResY follow the streaming display, which Sunshine creates at the size the Moonlight client asked for
 # (1920x1080 for an Apple TV set to 1080p, the iPad's own pixel size for an iPad). A fixed 1920x1080 leaves a
-# borderless window smaller than the display, so the stream shows desktop around the game. The size is read in
-# points, which is what Wine reports without RetinaMode; with vdisplay's default (no --hidpi) points and pixels are
-# the same.
+# borderless window smaller than the display, so the stream shows desktop around the game. The display isn't
+# HiDPI, so its points (what Wine reports without RetinaMode) and pixels are the same.
+#
+# Sunshine (the fork, with virtual_display = enabled) passes the display's index, counted the way Wine counts
+# monitors, in SUNSHINE_VIRTUAL_DISPLAY_INDEX, and the client's size in SUNSHINE_CLIENT_WIDTH / HEIGHT.
 #
 # Only files that already have the keys are changed: MonitorIndex alone, ResX / ResY only as a pair.
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)"
 . "$GS_HOME/scripts/wine-env.sh"
-PATH="$HOME/.local/bin:$PATH"
 GAME="$WINEPREFIX/drive_c/Program Files (x86)/Steam/steamapps/common/Mass Effect Legendary Edition/Game"
 
-# Sunshine's own virtual display (virtual_display = enabled) passes its index, counted the way Wine counts
-# monitors, and is made at the client's size.
+found=""
 if [ -n "${SUNSHINE_VIRTUAL_DISPLAY_INDEX:-}" ] && [ -n "${SUNSHINE_CLIENT_WIDTH:-}" ] && [ -n "${SUNSHINE_CLIENT_HEIGHT:-}" ]; then
   found="$SUNSHINE_VIRTUAL_DISPLAY_INDEX $SUNSHINE_CLIENT_WIDTH $SUNSHINE_CLIENT_HEIGHT"
-else
-# vdisplay list: id <TAB> flags (main, builtin, active) <TAB> WxH at (x,y) <TAB> pixels … <TAB> vendor … model …
-# Prints "<index> <width> <height>" for the streaming display (vendor 0x5644), or nothing.
-found=$(vdisplay list 2>/dev/null | awk -F '\t' '
-  { row[NR] = $0; size[NR] = $3; if ($2 ~ /(^| )main( |$)/) main = NR }
-  END {
-    if (!main) exit
-    n = 0; order[n++] = main
-    for (i = 1; i <= NR; i++) if (i != main) order[n++] = i
-    for (k = 0; k < n; k++) if (row[order[k]] ~ /vendor 0x5644 /) {
-      split(size[order[k]], wh, /[x ]/)
-      print k, wh[1], wh[2]; exit
-    }
-  }')
 fi
 if [ -z "$found" ]; then
   echo "set-display: no streaming display, leaving the settings alone"
