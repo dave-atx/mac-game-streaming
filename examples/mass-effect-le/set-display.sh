@@ -18,6 +18,11 @@ GS_HOME="$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)"
 PATH="$HOME/.local/bin:$PATH"
 GAME="$WINEPREFIX/drive_c/Program Files (x86)/Steam/steamapps/common/Mass Effect Legendary Edition/Game"
 
+# Sunshine's own virtual display (virtual_display = enabled) passes its index, counted the way Wine counts
+# monitors, and is made at the client's size.
+if [ -n "${SUNSHINE_VIRTUAL_DISPLAY_INDEX:-}" ] && [ -n "${SUNSHINE_CLIENT_WIDTH:-}" ] && [ -n "${SUNSHINE_CLIENT_HEIGHT:-}" ]; then
+  found="$SUNSHINE_VIRTUAL_DISPLAY_INDEX $SUNSHINE_CLIENT_WIDTH $SUNSHINE_CLIENT_HEIGHT"
+else
 # vdisplay list: id <TAB> flags (main, builtin, active) <TAB> WxH at (x,y) <TAB> pixels … <TAB> vendor … model …
 # Prints "<index> <width> <height>" for the streaming display (vendor 0x5644), or nothing.
 found=$(vdisplay list 2>/dev/null | awk -F '\t' '
@@ -31,6 +36,7 @@ found=$(vdisplay list 2>/dev/null | awk -F '\t' '
       print k, wh[1], wh[2]; exit
     }
   }')
+fi
 if [ -z "$found" ]; then
   echo "set-display: no streaming display, leaving the settings alone"
   exit 0
