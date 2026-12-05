@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stand-in for osascript: records the call in $TRACE and answers set-display.sh's main-display query with a
+# MacBook Pro 14" built-in display in points (index width height).
+echo "osascript" >> "$TRACE"
+echo "0 1512 982"

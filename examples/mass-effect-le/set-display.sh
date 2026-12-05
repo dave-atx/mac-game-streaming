@@ -24,8 +24,19 @@ if [ -n "${SUNSHINE_VIRTUAL_DISPLAY_INDEX:-}" ] && [ -n "${SUNSHINE_CLIENT_WIDTH
   found="$SUNSHINE_VIRTUAL_DISPLAY_INDEX $SUNSHINE_CLIENT_WIDTH $SUNSHINE_CLIENT_HEIGHT"
 fi
 if [ -z "$found" ]; then
-  echo "set-display: no streaming display, leaving the settings alone"
-  exit 0
+  # Launched by hand, not by Sunshine: play on the main display, which Wine counts first, at its full size.
+  # Wine reports the display in points, or in pixels when the bottle has RetinaMode on.
+  scale=points
+  grep -q '^"RetinaMode"="y"' "$WINEPREFIX/user.reg" 2>/dev/null && scale=pixels
+  found=$(osascript -l JavaScript -e '
+    ObjC.import("AppKit");
+    var s = $.NSScreen.screens.objectAtIndex(0), f = s.frame, k = "'$scale'" === "pixels" ? s.backingScaleFactor : 1;
+    "0 " + Math.round(f.size.width * k) + " " + Math.round(f.size.height * k);' 2>/dev/null)
+  if [ -z "$found" ]; then
+    echo "set-display: no streaming display and couldn't read the main display, leaving the settings alone"
+    exit 0
+  fi
+  echo "set-display: no streaming display, using the main display ($scale)"
 fi
 # shellcheck disable=SC2086 # split "index width height" on purpose
 set -- $found

@@ -31,6 +31,22 @@ while quit_pending && [ $i -lt 300 ]; do
   i=$((i + 1))
 done
 quit_pending && echo "me-launch: the last quit is still running after 300 s, launching anyway" >>"$LOG"
+# Saves live in the bottle user's Documents, which links to ~/Documents. With iCloud's Desktop & Documents and
+# Optimize Mac Storage on, macOS offloads them, and Wine can't open an offloaded file (EDEADLK), so Resume and Load
+# do nothing (2026-12-05: every ME1 save offloaded). Download them first; brctl ignores folders outside iCloud.
+for docs in "$WINEPREFIX"/drive_c/users/*/Documents/BioWare; do
+  [ -d "$docs" ] || continue
+  docs=$(cd "$docs" && pwd -P)
+  [ -n "$(find "$docs" -type f -flags +dataless 2>/dev/null | head -1)" ] || continue
+  echo "me-launch: downloading offloaded saves in $docs" >>"$LOG"
+  find "$docs" -type f -flags +dataless -exec brctl download {} \; >>"$LOG" 2>&1
+  i=0
+  while [ -n "$(find "$docs" -type f -flags +dataless 2>/dev/null | head -1)" ] && [ $i -lt 60 ]; do
+    sleep 1
+    i=$((i + 1))
+  done
+  [ $i -ge 60 ] && echo "me-launch: some saves are still offloaded after 60 s" >>"$LOG"
+done
 "$EX/set-display.sh" >>"$LOG" 2>&1
 skip=0
 if [ -n "$GAME" ]; then

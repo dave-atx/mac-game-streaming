@@ -1,10 +1,14 @@
+osascript
 exit 0
-set-display: no streaming display, leaving the settings alone
+set-display: no streaming display, using the main display (points)
+set-display: ME1 MonitorIndex 2 -> 0
+set-display: ME1 ResX 1920 -> 1512
+set-display: ME1 ResY 1080 -> 982
 --- ME1
 [SystemSettings]<CR>
-ResX=1920<CR>
-ResY=1080<CR>
-MonitorIndex=2<CR>
+ResX=1512<CR>
+ResY=982<CR>
+MonitorIndex=0<CR>
 BorderlessWindow=True<CR>
 --- ME2
 [SystemSettings]<CR>

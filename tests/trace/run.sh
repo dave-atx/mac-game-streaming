@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the scripts against stand-in wine / wineserver / cp / pgrep (tests/trace/shim) in a fake HOME, and
+# Runs the scripts against stand-in wine / wineserver / cp / pgrep / osascript (tests/trace/shim) in a fake HOME, and
 # compares the commands they would have run with tests/trace/expected/. No Wine, game or display needed.
 #   tests/trace/run.sh            check
 #   tests/trace/run.sh --update   rewrite expected/ after an intended change (review the diff)
@@ -78,13 +78,14 @@ reset_settings; VD="$VD_LG" run set-display-lg "" 1 "$EX/set-display.sh"
 show_settings set-display-lg; check set-display-lg
 reset_settings; VD="$VD_IPAD" run set-display-ipad "" 1 "$EX/set-display.sh"
 show_settings set-display-ipad; check set-display-ipad
+# Launched by hand: the main display (from the osascript stand-in) at its size.
 reset_settings; run set-display-no-display "" 1 "$EX/set-display.sh"
 show_settings set-display-no-display; check set-display-no-display
 run me-quit-idle "" 1 "$EX/me-quit.sh"; check me-quit-idle
 run me-quit-running "MassEffect1.exe" 0 "$EX/me-quit.sh"; check me-quit-running
 run set-launch-options "" 1 "$EX/set-launch-options.sh" 2; cat "$VDF" >>"$WORK/set-launch-options.txt"; check set-launch-options
 # A per-game entry: preselect ME3 (Steam closed), then hand over to skip-launcher.sh, which finds no launcher here.
-VD="$VD_NO_LG" run me-launch-me3 "EASteamLauncher.exe" 1 "$EX/me-launch.sh" 3
+reset_settings; VD="$VD_NO_LG" run me-launch-me3 "EASteamLauncher.exe" 1 "$EX/me-launch.sh" 3
 cat "$WORK/tmp/me-launch.log" "$VDF" >>"$WORK/me-launch-me3.txt"; check me-launch-me3
 # A relaunch while the last quit's detached half is still waiting on EA's sync: me-launch waits for it to end.
 mkdir -p "$WORK/quit"
