@@ -47,7 +47,7 @@ incidents, not style.
 Run before committing:
 
 ```sh
-shellcheck -x -S warning scripts/gs scripts/*.sh scripts/sunshine/*.sh examples/*/*.sh tests/trace/run.sh tests/trace/shim/*
+shellcheck -x -S warning scripts/gs scripts/*.sh scripts/sunshine/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/*
 tests/trace/run.sh
 ```
 
