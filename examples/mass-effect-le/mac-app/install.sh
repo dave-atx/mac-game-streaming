@@ -27,6 +27,10 @@ if fmt=$(python3 -I "$HERE/exeicon.py" "$LAUNCHER_EXE" "$TMP/icon.img" 2>/dev/nu
     [ $double -le 256 ] && sips -z $double $double "$TMP/icon.png" --out "$TMP/icon.iconset/icon_${size}x${size}@2x.png" >/dev/null
   done
   iconutil -c icns -o "$TMP/app.app/Contents/Resources/applet.icns" "$TMP/icon.iconset"
+  # osacompile also ships the generic icon in Assets.car, named by CFBundleIconName, which macOS prefers over
+  # CFBundleIconFile. Drop both so applet.icns is used.
+  rm -f "$TMP/app.app/Contents/Resources/Assets.car"
+  plutil -remove CFBundleIconName "$TMP/app.app/Contents/Info.plist"
   echo "icon from MassEffectLauncher.exe ($fmt)"
 else
   echo "couldn't read the icon from $LAUNCHER_EXE, keeping the default"
