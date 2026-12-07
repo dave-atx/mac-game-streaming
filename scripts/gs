@@ -16,12 +16,6 @@ row() { printf '%s %-12s %s\n' "$1" "$2" "$3"; }  # mark label text
 
 sunshine_pid() { pgrep -f "^$SUNSHINE_BIN" | head -1; }
 ojd_state() { ojd --json status 2>/dev/null | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["service"]["state"])' 2>/dev/null || echo "not running"; }
-# Standard Screen Sharing (VNC, port 5900). When the Mac was locked as a session began, macOS locks it
-# again when that session ends, so an unlock done over Screen Sharing only lasts while it stays connected.
-# This assumes the Mac sits locked between streams, so "connected and unlocked" means "will lock on disconnect".
-screen_sharing() { netstat -an -p tcp 2>/dev/null | grep -qE '[.:]5900 +[^ ]+ +ESTABLISHED'; }
-SS_WARNING="This Mac was unlocked over Screen Sharing, so it locks again when Screen Sharing disconnects (including when the iPad suspends the app in the background). Keep Screen Sharing open in the foreground on the iPad, with Auto-Lock off, for the whole stream."
-
 # One line "STATE|DISPLAY": STATE is ok, locked or asleep; DISPLAY is Sunshine's virtual display (vendor 0x5644)
 # as "id WxH", or empty. Sunshine's virtual_display refuses to start a stream unless STATE is ok.
 display_state() {
@@ -38,7 +32,6 @@ for (let i = 0; i < screens.count; i++) {
 }
 (locked ? "locked" : asleep ? "asleep" : "ok") + "|" + vd' 2>/dev/null || echo "locked|"
 }
-mac_ok() { [ "$(display_state | cut -d'|' -f1)" = ok ]; }
 
 wine_procs() { wine winedbg --command "info proc" 2>/dev/null | sed -n "s/.*'\(.*\)'.*/\1/p" | grep -vE '^(start|winedbg|services|winedevice|plugplay|svchost|rpcss|lsass|explorer|steamwebhelper|conhost)\.exe$' | sort -u | tr '\n' ' '; }
 
@@ -50,11 +43,6 @@ cmd_status() {
     asleep) row "$NO" "Mac" "the displays are asleep ${DIM}(a stream can't start; wake and unlock it first)${END}" ;;
     *) row "$NO" "Mac" "the Mac is locked ${DIM}(a stream can't start; unlock it first)${END}" ;;
   esac
-
-  if screen_sharing; then
-    if [ "$mac" = ok ]; then row "$NO" "Sharing" "connected; ${DIM}the Mac locks again when it disconnects: keep it open${END}"
-    else row "$OK" "Sharing" "connected"; fi
-  else row "$DIM-$END" "Sharing" "not connected"; fi
 
   if pid=$(sunshine_pid) && [ -n "$pid" ]; then row "$OK" "Sunshine" "running (pid $pid)"
   else row "$NO" "Sunshine" "not running ${DIM}(gs up)${END}"; fi
@@ -129,21 +117,6 @@ cmd_quit() {
   if [ -n "${GS_QUIT_LOG:-}" ]; then tail -n 3 "$GS_QUIT_LOG"; fi
 }
 
-# Show an alert on the main display (what Screen Sharing shows) when an unlock happens over Screen Sharing.
-# Runs in a loop; meant for a LaunchAgent (see launchd/gs-watch.plist.example).
-cmd_watch() {
-  was=0
-  while :; do
-    now=0
-    if screen_sharing && mac_ok; then now=1; fi
-    if [ $now = 1 ] && [ $was = 0 ]; then
-      /usr/bin/osascript -e 'on run argv' -e 'display alert "Keep Screen Sharing connected" message (item 1 of argv) as warning giving up after 60' -e 'end run' "$SS_WARNING" >/dev/null 2>&1 &
-    fi
-    was=$now
-    sleep 2
-  done
-}
-
 cmd_logs() {
   # GS_LOGS is split on spaces on purpose.
   # shellcheck disable=SC2086
@@ -156,7 +129,6 @@ case "${1:-status}" in
   down) cmd_down ;;
   quit) cmd_quit ;;
   logs) cmd_logs ;;
-  watch) cmd_watch ;;
   -h|--help|help)
     cat <<EOF
 usage: gs [command]
@@ -165,7 +137,6 @@ usage: gs [command]
   down     quit the game safely, then stop Sunshine and OpenJoystickDriver
   quit     close the game (GS_QUIT) and stop the bottle
   logs     follow the Sunshine log and GS_LOGS
-  watch    alert on screen when the Mac is unlocked over Screen Sharing (it relocks on disconnect)
 EOF
     ;;
   *) echo "gs: unknown command '$1' (gs help)" >&2; exit 64 ;;
