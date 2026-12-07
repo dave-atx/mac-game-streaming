@@ -1,15 +1,14 @@
 # Notes for agents
 
-Scripts and a small tool for streaming Windows games from a Mac to an Apple TV with Sunshine + Moonlight, on the
+Scripts for streaming Windows games from a Mac to an Apple TV with Sunshine + Moonlight, on the
 free dappermint/winecx-gptk Wine engine. Read this before changing anything: most of the rules below come from
 incidents, not style.
 
 ## Layout and config
 
-- `scripts/`: `gs` (status / control), `wine-env.sh` (loads config, sets up Wine), `sunshine/` (helpers Sunshine
-  runs around a stream).
-- `examples/mass-effect-le/`: the worked example (Steam + EA app). Game-specific code goes in an example folder,
-  never in `scripts/`.
+- `scripts/`: `gs` (status / control) and `wine-env.sh` (loads config, sets up Wine).
+- `examples/mass-effect-le/`: the worked example (Steam + EA app), including `mac-app/`, an applet for playing on the
+  Mac itself without a stream. Game-specific code goes in an example folder, never in `scripts/`.
 - The virtual display lives in the Sunshine fork (`virtual_display`, dave-atx/sunshine-macos-gamepads 2026.12.1+),
   not here. Scripts find it through Sunshine's `SUNSHINE_VIRTUAL_DISPLAY_INDEX` / `SUNSHINE_CLIENT_WIDTH` / `HEIGHT`.
 - **No hard-coded paths.** Every script sets `GS_HOME` (the repo root, via `realpath "$0"`) and sources
@@ -47,7 +46,7 @@ incidents, not style.
 Run before committing:
 
 ```sh
-shellcheck -x -S warning scripts/gs scripts/*.sh scripts/sunshine/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/*
+shellcheck -x -S warning scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/*
 tests/trace/run.sh
 ```
 

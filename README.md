@@ -25,31 +25,49 @@ for each stream instead (`virtual_display = enabled`), and removes it when the s
 
 The guide is still being written. What's here so far:
 
-- Sunshine with a virtual display and macOS gamepads: the signed, notarized DMG from
+- **Sunshine** with a virtual display and macOS gamepads: the signed, notarized DMG from
   [dave-atx/sunshine-macos-gamepads releases](https://github.com/dave-atx/sunshine-macos-gamepads/releases)
   (2026.12.1 or later), installed in /Applications, where `gs` looks for it by default (`SUNSHINE_APP` in
   `config.env` points elsewhere, such as a build from source). `examples/sunshine.conf.example` has the settings.
-- [OpenJoystickDriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver) (OJD) 0.6.1 or later: Sunshine
-  publishes each Moonlight controller through it as a virtual gamepad, rumble included, and `gs up` starts it.
-- `scripts/gs`: status and control for the whole setup (`gs status`, `gs up`, `gs down`, `gs quit`, `gs logs`).
-- The Wine engine is dappermint/winecx-gptk **runtime-v4.9.0**, used as released: download `Libraries.tar.gz` from
+- **[OpenJoystickDriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver)** (OJD) 0.6.1 or later:
+  Sunshine publishes each Moonlight controller through it as a virtual gamepad, rumble included, and `gs up` starts
+  it.
+- **The Wine engine**: dappermint/winecx-gptk **runtime-v4.9.0**, used as released. Download `Libraries.tar.gz` from
   its release (SHA-256 `9842da3ec082536a8b872dced01575eeb67fab42a2834bf9b00db82bdeba1717`), unpack it and point
   `GS_RUNTIME` at its `Libraries` folder. From 4.9.0 its `winebus.so` has SDL, so controllers work without a rebuild.
-- `examples/mass-effect-le/`: launch, quit and setup scripts for Mass Effect Legendary Edition through Steam and the
-  EA app, plus the matching Sunshine `apps.json` entries: one that stops at the game's launcher, and one each for
-  ME1, ME2 and ME3 that presses through it (`skip-launcher.sh`; needs Sunshine's Accessibility permission and an
-  unlocked Mac). The entries have no cover art (it belongs to the publisher): give each an `image-path` to a PNG of
-  your own, 2:3 portrait such as Steam's 600 x 900 library cover, or use Find Cover when editing an app in Sunshine's
-  web UI. Sunshine derives an app's id from its name and image, so after changing one, restart Sunshine and reopen
-  Moonlight.
-  Run `examples/mass-effect-le/setup-openal.sh` once, with ME1 not running: it swaps ME1's Creative OpenAL
-  for OpenAL Soft 1.25.2 (download pinned by SHA-256, original kept as `OpenAL32.dll.creative`), which stops ME1's
-  crackling audio under Wine. Steam's "verify files" undoes it, so run it again after one; `--revert` puts the
-  original back.
+- **`scripts/gs`**: status and control for the whole setup. Link it into your PATH
+  (`ln -s "$PWD/scripts/gs" ~/.local/bin/gs`).
+  - `gs` / `gs status`: whether a stream can start (the Mac must be unlocked), Sunshine, OJD, the virtual display,
+    memory pressure, the bottle and the last EA cloud sync.
+  - `gs up` starts OJD and Sunshine (after a reboot, say), and `gs down` stops them.
+  - `gs quit` closes the game safely, and `gs logs` follows the logs.
 
 Configuration lives in `~/.config/mac-game-streaming/config.env`; start from `config.env.example`.
 
-Tests: `tests/trace/run.sh` checks what the scripts would run, without Wine or a game. See `AGENTS.md` for the
-full check list.
+## Example: Mass Effect Legendary Edition
+
+`examples/mass-effect-le/` runs ME LE through Windows Steam and the EA app in a Wine bottle.
+
+- **Setup, once:** `setup-d3d.sh` lays out Direct3D (DXMT next to each game, DXVK for Steam's web helper).
+  `setup-openal.sh`, with ME1 not running, swaps ME1's Creative OpenAL for OpenAL Soft 1.25.2 (download pinned by
+  SHA-256, original kept as `OpenAL32.dll.creative`), which stops ME1's crackling audio under Wine. Steam's "verify
+  files" undoes it, so run it again after one; `--revert` puts the original back.
+- **Streaming:** `apps.json` has the Sunshine entries. One stops at the game's launcher, and one each for ME1, ME2
+  and ME3 presses through it (`skip-launcher.sh`; needs Sunshine's Accessibility permission and an unlocked Mac).
+  `me-launch.sh` points the games at the streaming display and its size (`set-display.sh`) and downloads saves that
+  iCloud has offloaded. `me-quit.sh` closes the game and lets the EA app finish its cloud-save upload before it
+  stops the bottle.
+- **Cover art:** the entries have none (it belongs to the publisher). Give each an `image-path` to a PNG of your own,
+  2:3 portrait such as Steam's 600 x 900 library cover, or use Find Cover when editing an app in Sunshine's web UI.
+  Sunshine derives an app's id from its name and image, so after changing one, restart Sunshine and reopen
+  Moonlight.
+- **Playing on the Mac itself:** `mac-app/install.sh` builds "Mass Effect Legendary Edition.app" in /Applications,
+  with the icon taken from your installed game. Opening it runs the same launch script on the main display.
+  Quitting it, or quitting from inside the game, runs the quit script. Re-run `install.sh` after moving this repo.
+
+## Tests
+
+`tests/trace/run.sh` checks what the scripts would run, without Wine or a game. See `AGENTS.md` for the full check
+list.
 
 License: MIT (`LICENSE`).
