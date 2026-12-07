@@ -16,7 +16,8 @@ row() { printf '%s %-12s %s\n' "$1" "$2" "$3"; }  # mark label text
 
 sunshine_pid() { pgrep -f "^$SUNSHINE_BIN" | head -1; }
 ojd_state() { ojd --json status 2>/dev/null | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["service"]["state"])' 2>/dev/null || echo "not running"; }
-# One line "STATE|DISPLAY": STATE is ok, locked or asleep; DISPLAY is Sunshine's virtual display (vendor 0x5644)
+# One line "STATE|DISPLAY": STATE is ok, locked or asleep; DISPLAY is Sunshine's virtual display (vendor 0x4C84,
+# libvirtualdisplay's "SDD", from 2026.12.4; 0x5644 before)
 # as "id WxH", or empty. Sunshine's virtual_display refuses to start a stream unless STATE is ok.
 display_state() {
   osascript -l JavaScript -e '
@@ -28,7 +29,8 @@ let vd = "";
 const screens = $.NSScreen.screens;
 for (let i = 0; i < screens.count; i++) {
   const id = ObjC.unwrap(screens.objectAtIndex(i).deviceDescription.objectForKey("NSScreenNumber"));
-  if ($.CGDisplayVendorNumber(id) === 0x5644) vd = id + " " + $.CGDisplayPixelsWide(id) + "x" + $.CGDisplayPixelsHigh(id);
+  const vendor = $.CGDisplayVendorNumber(id);
+  if (vendor === 0x4C84 || vendor === 0x5644) vd = id + " " + $.CGDisplayPixelsWide(id) + "x" + $.CGDisplayPixelsHigh(id);
 }
 (locked ? "locked" : asleep ? "asleep" : "ok") + "|" + vd' 2>/dev/null || echo "locked|"
 }
