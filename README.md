@@ -1,8 +1,8 @@
 # Windows Steam games on a Mac, for free
 
-Everything in this guide is free and open source: the Wine engine that runs Windows Steam and your games, the
-Direct3D layers that draw them with Metal, Sunshine and Moonlight for streaming, and the controller driver. You need
-the games themselves, and nothing else to buy.
+Everything in this guide is free and open source, or free from Apple: the Wine engine that runs Windows Steam and
+your games, the Direct3D layers that draw them with Metal (Apple's D3DMetal for DirectX 12), Sunshine and Moonlight
+for streaming, and the controller driver. You need the games themselves, and nothing else to buy.
 
 It covers:
 
@@ -19,166 +19,119 @@ other Steam games. Setup needs Terminal (you paste commands, no programming invo
 the steps I haven't run on a fresh Mac are marked; issues and corrections are welcome.
 
 **Do it yourself, or have your AI agent help.** Everything below is written for a person to follow, but a coding
-agent that can run Terminal commands (Claude Code, Codex, etc) can do most of it with you. Paste this in to start:
+agent that can run Terminal commands (Claude Code, Codex, etc) can do the Terminal parts with you. Paste this in:
 
 ```
-Help me set up Windows Steam games on my Mac by following https://github.com/dave-atx/mac-game-streaming. First ask me which game, whether I want to stream it to an Apple TV or iPad, and whether I'll use a controller; then do the steps that apply, and hand me the commands that start Steam, a game or Sunshine to run myself (Wine and Sunshine pass on your environment, tokens included, to everything they start).
+Clone https://github.com/dave-atx/mac-game-streaming and help me set it up, following "Helping someone set this up" in its AGENTS.md.
 ```
 
-The agent can't allow macOS permission prompts or sign in to Steam for you; it'll stop and ask when it gets there.
+It'll ask which games you want and whether you want to stream or use a controller, and stop for the parts only you
+can do, like allowing permissions and signing in to Steam.
 
 ## What it's made of
 
 | Piece | What it does | License |
 |---|---|---|
-| [winecx-gptk](https://github.com/dappermint/winecx-gptk) runtime 4.9.0 | Wine 11.23 with CodeWeavers' open-source CrossOver changes (the engine Whisky used), and DXMT and DXVK | LGPL / zlib |
-| [DXMT](https://github.com/3Shain/dxmt) | Direct3D 10 / 11 on Metal, for the games | LGPL |
+| [winecx-gptk](https://github.com/dappermint/winecx-gptk) runtime 4.9.0 | Wine 11.23 with CodeWeavers' open-source CrossOver changes (the engine of frankea's Whisky fork), with DXMT and DXVK | LGPL / zlib |
+| [DXMT](https://github.com/3Shain/dxmt) | Direct3D 10 / 11 on Metal, for games | LGPL |
 | [DXVK](https://github.com/doitsujin/dxvk) | Direct3D 11 on Vulkan, for Steam's own window | zlib |
+| [D3DMetal](https://developer.apple.com/games/game-porting-toolkit/) (optional) | Apple's Direct3D 11 / 12 on Metal, from the Game Porting Toolkit, for DirectX 12 games | Free from Apple with an Apple Account; not open source |
 | [Sunshine, gamepad fork](https://github.com/dave-atx/sunshine-macos-gamepads) | Streams the game; adds Mac gamepads and the stream's own display to [Sunshine](https://github.com/SunshineStream/Sunshine) | GPL |
 | [Moonlight](https://moonlight-stream.org) | Plays the stream on the Apple TV, iPad, etc | GPL |
 | [OpenJoystickDriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver) | Turns a streamed controller into a gamepad on the Mac | Apache |
-| This repo | `gs` (start, stop, status), the per-game scripts and the Mac app | MIT |
+| This repo | `install.sh`, `gs` (start, stop, status and the setup commands), the per-game scripts and the Mac app | MIT |
 
-What won't work: games with anti-cheat generally don't run under Wine, and HDR isn't supported. DirectX 11 games
-are the sweet spot; see [DirectX 9 and 12 games](#directx-9-and-12-games).
+What won't work: games with anti-cheat generally don't run under Wine, and HDR isn't supported.
 
 ## Part 1: Steam and your games on the Mac
 
-### What you need
+You need a Mac with Apple silicon (I've only tested macOS 27), and room for your games: Mass Effect Legendary
+Edition takes about 115 GB.
 
-- A Mac with Apple silicon. I've only tested macOS 27.
-- Enough disk for your games inside Wine (Mass Effect Legendary Edition takes about 115 GB).
+### 1. Install
 
-### 1. Rosetta, this repo and `gs`
-
-Open Terminal (Applications > Utilities). Rosetta runs Intel programs, and Wine is one. Then get this repo (if macOS
-offers to install the command line developer tools for `git`, accept and run the line again):
+Open Terminal (Applications > Utilities), get this repo and run its installer. If macOS offers to install the command
+line developer tools for `git`, accept, then run the lines again.
 
 ```sh
-softwareupdate --install-rosetta --agree-to-license
 git clone https://github.com/dave-atx/mac-game-streaming.git ~/mac-game-streaming
+~/mac-game-streaming/scripts/install.sh
 ```
 
-Make the `gs` command available and create its settings file:
+It sets up everything that doesn't need you, and is safe to run again:
 
-```sh
-mkdir -p ~/.local/bin ~/.config/mac-game-streaming
-ln -sf ~/mac-game-streaming/scripts/gs ~/.local/bin/gs
-cp ~/mac-game-streaming/config.env.example ~/.config/mac-game-streaming/config.env
-```
+- Rosetta, which runs Intel programs; Wine is one.
+- The `gs` command, which this guide uses from here on. If the installer says `~/.local/bin` isn't on your PATH,
+  run the line it prints and open a new Terminal window.
+- The Wine engine, downloaded in Terminal (a browser download gets flagged, and macOS then blocks Wine's unsigned
+  programs) and checked against the hash it should have.
+- A bottle: a folder Wine treats as a Windows PC, where Steam and your games go.
+- DXVK for Steam's window, which is black without it.
 
-If `gs` later says "command not found", run `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc` and open a new
-Terminal window. The settings file says where the engine and the bottle live; the defaults work if you follow this
-guide as written.
+Where these go is in `~/.config/mac-game-streaming/config.env`. The defaults are fine.
 
-### 2. The Wine engine
-
-Download the engine in Terminal (a browser download gets flagged, and macOS then blocks Wine's unsigned programs),
-and check it arrived intact:
-
-```sh
-R="$HOME/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0"
-mkdir -p "$R" && cd "$R"
-curl -LO https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.9.0/Libraries.tar.gz
-shasum -a 256 Libraries.tar.gz
-```
-
-The last line has to print `9842da3ec082536a8b872dced01575eeb67fab42a2834bf9b00db82bdeba1717`. If it does, unpack it:
-
-```sh
-tar -xzf Libraries.tar.gz && rm Libraries.tar.gz && cd ~
-```
-
-### 3. A bottle with Steam in it
+### 2. Steam
 
 > [!NOTE]
-> Standard Wine steps, but I haven't run this exact sequence on a fresh Mac (my bottle was converted from CrossOver).
+> I haven't run steps 2 and 3 on a fresh Mac yet (my bottle was converted from CrossOver).
 
-A bottle is a folder that Wine treats as a Windows PC. Each Terminal window you use for Wine needs the engine set up
-first, so paste this at the start:
-
-```sh
-export GS_HOME=~/mac-game-streaming
-. "$GS_HOME/scripts/wine-env.sh"
-```
-
-Create the bottle (a minute or two; windows may flash up):
+Download Steam's Windows installer (`SteamSetup.exe`, from [store.steampowered.com/about](https://store.steampowered.com/about/)),
+install it in the bottle, then start Steam, sign in and install your game:
 
 ```sh
-mkdir -p "$WINEPREFIX" && wine wineboot
+gs run ~/Downloads/SteamSetup.exe
+gs steam
 ```
 
-Download Steam's Windows installer (`SteamSetup.exe`, from [store.steampowered.com/about](https://store.steampowered.com/about/))
-and install it:
+`gs run` starts any Windows program in the bottle, like an installer.
 
-```sh
-wine ~/Downloads/SteamSetup.exe
-```
+### 3. Direct3D for each game
 
-Steam's window only draws with DXVK. Set that up for Steam's web helper alone:
+How a game draws depends on its DirectX version. PCGamingWiki lists it for most games.
 
-```sh
-for dll in d3d11 d3d10core; do
-  cp "$GS_RUNTIME/DXVK/x64/$dll.dll" "$WINEPREFIX/drive_c/windows/system32/"
-  cp "$GS_RUNTIME/DXVK/x32/$dll.dll" "$WINEPREFIX/drive_c/windows/syswow64/"
-  wine reg add 'HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides' /v $dll /t REG_SZ /d native /f
-done
-```
+- **DirectX 10 or 11:** DXMT. Point `gs d3d` at the game's `.exe` (and its launcher's, if it has one); it puts
+  DXMT next to it and tells Wine to use it for that program only. Type `gs d3d ` (with the space), drag the `.exe`
+  from the Finder onto the Terminal window to fill in its path, and press Return. The bottle is in
+  `~/Library/Application Support/mac-game-streaming/bottles` (in the Finder, Go > Go to Folder); Steam games are
+  under `drive_c/Program Files (x86)/Steam/steamapps/common`.
 
-Then start Steam, sign in and install your game:
+- **DirectX 12:** Apple's D3DMetal. Download "Evaluation environment for Windows games" from Apple's
+  [Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/) page (sign in with your Apple
+  Account), and open the disk image. Then type this (with the trailing space), drag the mounted disk from the
+  Finder's sidebar onto the Terminal window, and press Return:
 
-```sh
-wine "C:\\Program Files (x86)\\Steam\\steam.exe"
-```
+  ```sh
+  ~/mac-game-streaming/scripts/install.sh --d3dmetal 
+  ```
 
-### 4. Direct3D for each game
+  It copies D3DMetal into the engine, keeping Wine's own files. After that, every game you haven't pointed `gs d3d`
+  at draws with D3DMetal, DirectX 11 ones included. To undo it, run
+  `~/mac-game-streaming/scripts/install.sh --remove-d3dmetal`. I haven't run a DirectX 12 game myself, so this one is untested here.
+- **DirectX 9:** nothing to do. Wine draws these itself.
 
-Games draw with DXMT, which goes next to each game's `.exe` (Windows loads DLLs from the program's own folder first),
-plus a setting that tells Wine to use it for that program. With the game installed, set `EXE` to the full path of the
-game's `.exe` (in the Finder, right-click it while holding Option and choose Copy as Pathname) and run:
+Many DirectX 12 games also have a DirectX 11 mode (in their settings, or a launch option like `-dx11`); that's worth
+trying with DXMT if D3DMetal gives you trouble. Don't change Direct3D for the whole bottle: Steam's window goes
+black.
 
-```sh
-EXE="paste the path here"
-cp "$GS_RUNTIME"/DXMT/x64/{d3d11,dxgi,d3d10core}.dll "$(dirname "$EXE")/"
-for dll in d3d11 dxgi d3d10core; do
-  wine reg add "HKCU\\Software\\Wine\\AppDefaults\\$(basename "$EXE")\\DllOverrides" /v $dll /t REG_SZ /d native /f
-done
-```
+### 4. Play
 
-Do the same for the game's own launcher if it has one. Don't switch these DLLs for the whole bottle: Steam's window
-goes black. For Mass Effect, `examples/mass-effect-le/setup-d3d.sh` does all of this, Steam included.
+Start Steam with `gs steam` and press Play. In the game's settings, choose borderless (windowed fullscreen) over
+exclusive fullscreen; it behaves better under Wine, and streaming needs it. When you're done, quit the game and Steam
+as usual; `gs quit` closes anything left running in the bottle.
 
-#### DirectX 9 and 12 games
-
-The steps above are for DirectX 10 and 11, which DXMT handles. I've only run DirectX 11 games, so the rest is what I'd
-try first:
-
-- **DirectX 9:** skip step 4. Wine draws these itself.
-- **DirectX 12:** if the game also has a DirectX 11 mode, use it (in its settings, or a launch option like `-dx11`;
-  check the game's PCGamingWiki page) and follow step 4. Otherwise it goes through Wine's own DirectX 12, which is hit
-  or miss. Apple's D3DMetal (part of the Game Porting Toolkit) runs more DirectX 12 games and this engine can load
-  it, but it's free to download, not open source, so it's outside this guide.
-
-### 5. Play
-
-Start Steam (the last command in step 3) and press Play. In the game's settings, choose borderless (windowed
-fullscreen) over exclusive fullscreen; it behaves better under Wine, and streaming needs it.
-
-When you're done, quit the game and Steam normally. `gs quit` closes anything left running in the bottle.
-
-### 6. A Mac app for the game
+### 5. A Mac app for the game
 
 `examples/mass-effect-le/mac-app/install.sh` builds a "Mass Effect Legendary Edition" app in Applications, with the
 icon taken from your installed game. Opening it starts Steam and the game on your main screen. Quitting it, or
 quitting inside the game, closes the game, waits for the EA app to finish uploading your cloud save, then stops the
-bottle. Run `install.sh` again if you move this repo.
+bottle. Run `mac-app/install.sh` again if you move this repo.
 
 For another game, copy `examples/mass-effect-le` to a folder of its own and change the names: the Steam app id in
 `me-launch.sh` (it's in the game's store page URL), the process names the scripts wait for, and the game's `.exe` in
 `mac-app/install.sh` for the icon. Mass Effect needs extras most games won't, like waiting for EA's cloud sync and
 pressing through its launcher; drop those.
 
-### Playing with a controller on the Mac
+### A controller on the Mac
 
 Pair an Xbox controller with the Mac in System Settings > Bluetooth. The engine reads controllers through SDL, so
 games see it as an Xbox controller. Nothing else to install.
@@ -198,10 +151,9 @@ holds 60 fps at 1080p on an M3 Pro and drops to about 35 at 1440p, so I play it 
 
 1. Download the latest version of Sunshine with gamepads,
    [`Sunshine-gamepads-<version>-arm64.dmg`](https://github.com/dave-atx/sunshine-macos-gamepads/releases/latest),
-   and drag **Sunshine** into Applications.
-   It's signed and notarized. Quit any other Sunshine first.
-2. Start it with `gs up`, rather than from the Finder (it starts OpenJoystickDriver too, if you set that up in
-   part 3).
+   and drag **Sunshine** into Applications. It's signed and notarized. Quit any other Sunshine first.
+2. Start it with `gs up`. It also starts OpenJoystickDriver if you set that up in part 3, and starts Sunshine with a
+   clean environment, which matters if an AI agent's Terminal is the one starting it.
 3. Open Sunshine's settings page at <https://localhost:47990> (the browser warns about the certificate; that's
    expected for a page on your own Mac) and create a username and password.
 4. Allow Sunshine's permissions in System Settings > Privacy & Security. macOS asks for most of them at the first
@@ -233,35 +185,21 @@ bitrate only costs sharpness; no setting dropped frames when I measured it.
 
 ### 3. Add your game as a tile
 
-Each tile is an entry in `~/.config/sunshine/apps.json`. The Mass Effect example's are in
-`examples/mass-effect-le/apps.json`: one that stops at the game's launcher, and one each for ME1, ME2 and ME3 that go
-straight into the game.
+Each tile is an entry in Sunshine's app list. For the Mass Effect example (a tile that stops at the game's launcher,
+and one each for ME1, ME2 and ME3 that go straight into the game):
 
-1. Stop Sunshine with `gs down` and back up its list:
+```sh
+gs add-app mass-effect-le
+```
 
-   ```sh
-   cp ~/.config/sunshine/apps.json ~/.config/sunshine/apps.json.backup
-   ```
-
-2. Print the example's entries with your path filled in:
-
-   ```sh
-   sed "s|/Users/YOU/src/mac-game-streaming|$HOME/mac-game-streaming|g" ~/mac-game-streaming/examples/mass-effect-le/apps.json
-   ```
-
-3. Open `~/.config/sunshine/apps.json` in TextEdit. Copy the entries you want (each `{ ... }` block) from Terminal into
-   the list between `"apps": [` and its `]`, with a comma between entries, and save. Check the file still reads:
-
-   ```sh
-   python3 -m json.tool ~/.config/sunshine/apps.json > /dev/null && echo ok
-   ```
-
-4. `gs up`.
+It adds the example's entries with this repo's path filled in, skips any already there, and keeps the old list as
+`apps.json.backup`. Restart Sunshine afterwards (`gs down`, `gs up`). For another game, put an `apps.json` like the
+example's in its own folder under `examples/` and add that.
 
 The important part of each entry is `"capture-apps": ["wine"]`: Sunshine then streams only the game's windows
-(Windows programs all run as "wine" on the Mac) and moves them onto the stream's display. Put it on each game, not
-in `sunshine.conf`, where it would apply to Desktop too and turn it black. Sunshine's web page keeps the setting when
-you edit an app there, but doesn't show it.
+(Windows programs all run as "wine" on the Mac) and moves them onto the stream's display. It belongs on each game,
+not in `sunshine.conf`, where it would apply to Desktop too and turn it black. Sunshine's web page keeps the setting
+when you edit an app there, but doesn't show it.
 
 For a picture on the tile, add `"image-path"` with a PNG in portrait (2:3, like Steam's 600 x 900 library covers;
 `sips -s format png cover.jpg --out cover.png` converts a JPEG), or use **Find Cover** when editing the app on the web
@@ -305,7 +243,8 @@ OpenJoystickDriver (OJD), with rumble coming back to the controller in your hand
 `examples/mass-effect-le/` runs Mass Effect Legendary Edition through Windows Steam and the EA app. On top of the
 parts above, it needs:
 
-- **Direct3D:** `setup-d3d.sh` sets up Steam, all three games and the launcher (part 1, steps 3 and 4).
+- **Direct3D:** `setup-d3d.sh` points all three games and the launcher at DXMT in one go (the same as `gs d3d` on
+  each).
 - **The EA app:** start the game from Steam once on the Mac; it installs the EA app and asks you to sign in.
 - **Borderless:** start ME1, ME2 and ME3 once each and set the display mode to borderless in the graphics settings.
   The scripts then point the game at the right display and size at every start.
@@ -320,17 +259,25 @@ parts above, it needs:
 | Command | What it does |
 |---|---|
 | `gs` | Whether the Mac can stream (unlocked, awake), Sunshine, OJD, the stream's display, memory, the game and the last cloud save sync. |
+| `gs run PROGRAM.exe` | Starts a Windows program in the bottle, such as an installer. |
+| `gs steam` | Starts Steam. |
+| `gs d3d GAME.exe` | Sets a DirectX 10 / 11 game up to draw with DXMT. |
+| `gs add-app EXAMPLE` | Adds an example's tiles to Sunshine. |
 | `gs up` | Starts OJD and Sunshine. Neither starts by itself after a restart. |
 | `gs down` | Stops them. |
 | `gs quit` | Closes the game safely. |
 | `gs logs` | Follows the logs, for when something goes wrong. |
 
+`gs run` and `gs steam` start Wine with a clean environment, and `gs up` does the same for Sunshine: whatever
+starts a Windows program passes its settings on to it, and in an AI agent's Terminal those include its access
+tokens.
+
 ## Troubleshooting
 
 | What you see | What to do |
 |---|---|
-| Steam's window is black | Steam's web helper isn't using DXVK (part 1, step 3), or the DLLs were switched for the whole bottle. |
-| The game won't start or shows nothing | Check its Direct3D setup (part 1, step 4), and that it doesn't use anti-cheat. |
+| Steam's window is black | Run `~/mac-game-streaming/scripts/install.sh` again; it puts Steam's DXVK setup back. |
+| A game won't start or shows nothing | Check its Direct3D setup (part 1, step 3), and that it doesn't use anti-cheat. With D3DMetal installed, try DXMT on it with `gs d3d`. |
 | Moonlight says the Mac is locked | Unlock it at the Mac and start again. |
 | "Another client is starting a stream" | Another device is starting one. Try again in a moment. |
 | "The virtual display took too long to come up" | Try again. If it keeps happening, `gs down`, `gs up`. |
@@ -363,7 +310,7 @@ parts above, it needs:
 
 ## For contributors
 
-`tests/trace/run.sh` checks what the scripts would run, without Wine or a game; `AGENTS.md` has the rules. Each game
-gets its own folder under `examples/`.
+`tests/trace/run.sh` checks what the scripts would run, without Wine or a game; `AGENTS.md` has the rules and the
+checks to run. Each game gets its own folder under `examples/`.
 
 License: MIT (`LICENSE`).

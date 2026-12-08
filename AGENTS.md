@@ -1,12 +1,35 @@
 # Notes for agents
 
-Scripts for streaming Windows games from a Mac to an Apple TV with Sunshine + Moonlight, on the
-free dappermint/winecx-gptk Wine engine. Read this before changing anything: most of the rules below come from
+Scripts for running Windows Steam games on a Mac with the free dappermint/winecx-gptk Wine engine, and optionally
+streaming them to an Apple TV with Sunshine + Moonlight. Read this before changing anything: most of the rules below come from
 incidents, not style.
+
+## Helping someone set this up
+
+When a person asks you to set them up from the README, work through it with them; you do the Terminal work, they do
+what only they can do.
+
+- **Ask first:** which games; whether they want to stream to an Apple TV or iPad (part 2); whether they'll use a
+  controller on the Mac, for streaming (part 3), or both. For each game, find its DirectX version (PCGamingWiki
+  lists it) before part 1, step 4.
+- **Order:** `scripts/install.sh`, then `gs run <SteamSetup.exe>` and `gs steam`, then the person installs the game
+  in Steam, then Direct3D per game (`gs d3d` for DirectX 10 / 11; `install.sh --d3dmetal` for DirectX 12), then the
+  Mac app, then parts 2 and 3 if wanted. Check with `gs` as you go.
+- **Never start Wine programs, Steam, launchers, games or Sunshine from your own shell**: no `wine ...`, no
+  `open -a Sunshine`. They inherit your environment, and with it your tokens, and pass it to every game. Use
+  `gs run`, `gs steam` and `gs up`, which clear it; for anything else, hand the person the command to run.
+- **Only the person can:** allow macOS permission prompts and OJD's driver extension, sign in to Steam, EA or their
+  Apple Account (Apple's D3DMetal download), enter Moonlight's PIN, and unlock the Mac before a stream. Stop and say
+  what to do; don't look for workarounds.
+- **Sunshine's app list:** add tiles with `gs add-app`, not by editing `apps.json` by hand. A new game gets its own
+  folder under `examples/` (copy `mass-effect-le`, drop what it doesn't need), with its own `apps.json`.
+- **Don't** set `capture_apps` in `sunshine.conf`, switch Direct3D DLLs bottle-wide, or create, remove or wake
+  displays (see the rules below).
 
 ## Layout and config
 
-- `scripts/`: `gs` (status / control) and `wine-env.sh` (loads config, sets up Wine).
+- `scripts/`: `install.sh` (part 1 of the guide, and Apple's D3DMetal), `gs` (status / control, and `run` / `steam`
+  / `d3d` / `add-app`) and `wine-env.sh` (loads config, sets up Wine, and `gs_clean_env`).
 - `examples/mass-effect-le/`: the worked example (Steam + EA app), including `mac-app/`, an applet for playing on the
   Mac itself without a stream. Game-specific code goes in an example folder, never in `scripts/`.
 - The virtual display lives in the Sunshine fork (`virtual_display`, dave-atx/sunshine-macos-gamepads 2026.12.5+),
@@ -34,7 +57,7 @@ incidents, not style.
 - **Don't set a `map` value under the winebus registry key** on this engine (heap overflow in unpatched
   `winebus.sys`).
 - **Don't start Steam, launchers or games from an agent's shell.** Wine inherits the environment, including agent
-  tokens. Launch through Sunshine or a plain login shell.
+  tokens. Launch through Sunshine, `gs run` / `gs steam` (they clear the environment) or a plain login shell.
 - **Never hard-code a game's monitor index.** Wine numbers monitors main display first, then the rest in macOS's
   order, so the index of the streaming display changes when an external display is unplugged; the game then falls
   back to the main display and the stream goes black. Compute it at launch (`examples/mass-effect-le/set-display.sh`).
