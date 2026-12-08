@@ -2,6 +2,7 @@
   "apps": [
     {
       "name": "Mass Effect Legendary Edition",
+      "capture-apps": ["wine"],
       "prep-cmd": [
         { "do": "", "undo": "/Users/YOU/src/mac-game-streaming/examples/mass-effect-le/me-quit.sh" }
       ],
@@ -11,6 +12,7 @@
     },
     {
       "name": "Mass Effect 1",
+      "capture-apps": ["wine"],
       "prep-cmd": [
         { "do": "", "undo": "/Users/YOU/src/mac-game-streaming/examples/mass-effect-le/me-quit.sh" }
       ],
@@ -20,6 +22,7 @@
     },
     {
       "name": "Mass Effect 2",
+      "capture-apps": ["wine"],
       "prep-cmd": [
         { "do": "", "undo": "/Users/YOU/src/mac-game-streaming/examples/mass-effect-le/me-quit.sh" }
       ],
@@ -29,6 +32,7 @@
     },
     {
       "name": "Mass Effect 3",
+      "capture-apps": ["wine"],
       "prep-cmd": [
         { "do": "", "undo": "/Users/YOU/src/mac-game-streaming/examples/mass-effect-le/me-quit.sh" }
       ],

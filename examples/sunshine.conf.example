@@ -1,11 +1,13 @@
-# Lines to add to ~/.config/sunshine/sunshine.conf, for the fork (dave-atx/sunshine-macos-gamepads 2026.12.1 or
+# Lines to add to ~/.config/sunshine/sunshine.conf, for the fork (dave-atx/sunshine-macos-gamepads 2026.12.5 or
 # later).
 
 # Give each stream its own display, made at the client's resolution and removed afterwards.
 virtual_display = enabled
 
-# Capture only the game's windows, and keep them on the virtual display. Wine games show up as "wine".
-capture_apps = [wine]
+# To capture only a game's windows, and keep them on the virtual display, give the game
+#   "capture-apps": ["wine"]
+# in apps.json (Wine games show up as "wine"; see examples/mass-effect-le/apps.json). Setting capture_apps here
+# instead applies to every app, Desktop included, which then streams black.
 
 # Controllers through OpenJoystickDriver, with rumble back to the client.
 controller = enabled

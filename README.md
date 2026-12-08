@@ -15,7 +15,8 @@ for each stream instead (`virtual_display = enabled`), and removes it when the s
 - **Made to the client's size.** 1920x1080 for an Apple TV set to 1080p, the iPad's own resolution and shape for an
   iPad. The game renders at exactly what the client shows, with no scaling or black bars.
 - **Your screens stay as they are.** The display is added next to them, so their resolution, your desktop and your
-  windows don't change. Only the game is streamed (`capture_apps`), so nothing else on the Mac shows up on the TV.
+  windows don't change. Only the game is streamed (`"capture-apps"` in its apps.json entry), so nothing else on the
+  Mac shows up on the TV, while a Desktop entry without it still shows the whole display.
 - **The game lands on it.** Launchers and other windows that open on the main display are moved onto it, small ones
   centered. Games that pick a monitor by number get it from Sunshine (`set-display.sh` in the example does this).
 - **Safe with a locked Mac.** Adding or removing a display while the Mac is locked once wedged macOS's window server
@@ -27,7 +28,7 @@ The guide is still being written. What's here so far:
 
 - **Sunshine** with a virtual display and macOS gamepads: the signed, notarized DMG from
   [dave-atx/sunshine-macos-gamepads releases](https://github.com/dave-atx/sunshine-macos-gamepads/releases)
-  (2026.12.1 or later), installed in /Applications, where `gs` looks for it by default (`SUNSHINE_APP` in
+  (2026.12.5 or later), installed in /Applications, where `gs` looks for it by default (`SUNSHINE_APP` in
   `config.env` points elsewhere, such as a build from source). `examples/sunshine.conf.example` has the settings.
 - **[OpenJoystickDriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver)** (OJD) 0.6.1 or later:
   Sunshine publishes each Moonlight controller through it as a virtual gamepad, rumble included, and `gs up` starts

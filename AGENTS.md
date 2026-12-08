@@ -9,7 +9,7 @@ incidents, not style.
 - `scripts/`: `gs` (status / control) and `wine-env.sh` (loads config, sets up Wine).
 - `examples/mass-effect-le/`: the worked example (Steam + EA app), including `mac-app/`, an applet for playing on the
   Mac itself without a stream. Game-specific code goes in an example folder, never in `scripts/`.
-- The virtual display lives in the Sunshine fork (`virtual_display`, dave-atx/sunshine-macos-gamepads 2026.12.1+),
+- The virtual display lives in the Sunshine fork (`virtual_display`, dave-atx/sunshine-macos-gamepads 2026.12.5+),
   not here. Scripts find it through Sunshine's `SUNSHINE_VIRTUAL_DISPLAY_INDEX` / `SUNSHINE_CLIENT_WIDTH` / `HEIGHT`.
 - **No hard-coded paths.** Every script sets `GS_HOME` (the repo root, via `realpath "$0"`) and sources
   `scripts/wine-env.sh`, which reads `~/.config/mac-game-streaming/config.env` (or `$GS_CONFIG`). A new setting is
