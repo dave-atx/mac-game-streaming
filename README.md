@@ -1,5 +1,7 @@
 # Windows Steam games on a Mac, for free
 
+<!-- AI agents: before helping someone set this up, read "Helping someone set this up" in AGENTS.md. -->
+
 Everything in this guide is free and open source, or free from Apple: the Wine engine that runs Windows Steam and
 your games, the Direct3D layers that draw them with Metal (Apple's D3DMetal for DirectX 12), Sunshine and Moonlight
 for streaming, and the controller driver. You need the games themselves, and nothing else to buy.
@@ -8,9 +10,9 @@ It covers:
 
 - **Running Windows Steam and its games on your Mac** with a current free Wine engine, plus a Mac app per game, so
   you can start one from the Dock or Spotlight like any other app.
-- **Optional: streaming them to an Apple TV (or iPad)** with Sunshine and Moonlight, up to 4K at 60 fps, on a display
+- **Optional: streaming them to an Apple TV or iPad** with Sunshine and Moonlight, up to 4K at 60 fps, on a display
   made for the stream so your own screens and windows stay as they are.
-- **Optional: an Xbox controller**, paired to the Mac for playing there, or to the Apple TV for streaming, rumble
+- **Optional: an Xbox controller**, paired to the Mac for playing there, or to the Apple TV or iPad for streaming, rumble
   included.
 
 I've been playing Mass Effect Legendary Edition this way daily on a MacBook Pro (M3 Pro, 18 GB, macOS 27),
@@ -22,7 +24,7 @@ the steps I haven't run on a fresh Mac are marked; issues and corrections are we
 agent that can run Terminal commands (Claude Code, Codex, etc) can do the Terminal parts with you. Paste this in:
 
 ```
-Clone https://github.com/dave-atx/mac-game-streaming and help me set it up, following "Helping someone set this up" in its AGENTS.md.
+Clone dave-atx/mac-game-streaming and help me set it up.
 ```
 
 It'll ask which games you want and whether you want to stream or use a controller, and stop for the parts only you
@@ -41,7 +43,7 @@ can do, like allowing permissions and signing in to Steam.
 | [OpenJoystickDriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver) | Turns a streamed controller into a gamepad on the Mac | Apache |
 | This repo | `install.sh`, `gs` (start, stop, status and the setup commands), the per-game scripts and the Mac app | MIT |
 
-What won't work: games with anti-cheat generally don't run under Wine, and HDR isn't supported.
+What won't work: games with anti-cheat generally don't run under Wine.
 
 ## Part 1: Steam and your games on the Mac
 
@@ -72,18 +74,12 @@ Where these go is in `~/.config/mac-game-streaming/config.env`. The defaults are
 
 ### 2. Steam
 
-> [!NOTE]
-> I haven't run steps 2 and 3 on a fresh Mac yet (my bottle was converted from CrossOver).
-
-Download Steam's Windows installer (`SteamSetup.exe`, from [store.steampowered.com/about](https://store.steampowered.com/about/)),
-install it in the bottle, then start Steam, sign in and install your game:
-
 ```sh
-gs run ~/Downloads/SteamSetup.exe
 gs steam
 ```
 
-`gs run` starts any Windows program in the bottle, like an installer.
+The first time, it downloads Valve's installer and installs Steam in the bottle, then starts it. Steam updates itself
+on its first start (a few minutes), then asks you to sign in. Install your game from there.
 
 ### 3. Direct3D for each game
 
@@ -136,16 +132,16 @@ pressing through its launcher; drop those.
 Pair an Xbox controller with the Mac in System Settings > Bluetooth. The engine reads controllers through SDL, so
 games see it as an Xbox controller. Nothing else to install.
 
-## Part 2 (optional): stream to an Apple TV
+## Part 2 (optional): stream to an Apple TV or iPad
 
 Sunshine on the Mac streams the game to Moonlight on an Apple TV or iPad. This fork of Sunshine makes a display just
 for the stream at the size Moonlight asks for (1920x1080 for an Apple TV at 1080p, 3840x2160 at 4K, the iPad's own
 size on an iPad), and removes it when the stream ends. The game renders at exactly that size, and nothing on your
 own screens moves or changes size. Only the game's windows go into the stream, so notifications, your browser and the
-Dock stay off the TV.
+Dock stay off the stream.
 
-The stream keeps up with 4K60 (measured on an M3 Pro), so the limit is how fast your Mac runs the game. Mass Effect 1
-holds 60 fps at 1080p on an M3 Pro and drops to about 35 at 1440p, so I play it at 1080p.
+The stream keeps up with 4K60 (measured on an M3 Pro), so the limit is how fast your Mac runs the game. I stream
+Mass Effect 1 at 1440p60.
 
 ### 1. Install Sunshine
 
@@ -163,7 +159,7 @@ holds 60 fps at 1080p on an M3 Pro and drops to about 35 at 1440p, so I play it 
    |---|---|
    | Screen & System Audio Recording | The picture and sound. Run `gs down` and `gs up` after allowing it. |
    | Device Control and Data Access (Accessibility before macOS 27) | Moonlight's mouse and keyboard, and moving the game onto the stream's display. If Sunshine isn't listed, add it with +. |
-   | Local Network | Talking to the Apple TV. Asked again after each Sunshine update. |
+   | Local Network | Talking to the Apple TV or iPad. Asked again after each Sunshine update. |
 
 5. Open `~/.config/sunshine/sunshine.conf` (in the Finder, Go > Go to Folder, paste `~/.config/sunshine`, and open it
    with TextEdit), add this line, save, and restart Sunshine with `gs down` and `gs up`:
@@ -172,12 +168,13 @@ holds 60 fps at 1080p on an M3 Pro and drops to about 35 at 1440p, so I play it 
    virtual_display = enabled
    ```
 
-### 2. Pair the Apple TV
+### 2. Pair the Apple TV or iPad
 
-1. Install [Moonlight](https://apps.apple.com/app/moonlight-game-streaming/id1000551566) on the Apple TV and open it.
+1. Install [Moonlight](https://apps.apple.com/app/moonlight-game-streaming/id1000551566) on the Apple TV or iPad and
+   open it.
    Select your Mac; Moonlight shows a PIN.
 2. On the Mac, open <https://localhost:47990>, go to **PIN** and enter it.
-3. Try the **Desktop** tile. The TV should show an empty desktop (the stream's own display). Quit it from Moonlight.
+3. Try the **Desktop** tile. You should see an empty desktop (the stream's own display). Quit it from Moonlight.
 
 In Moonlight's settings, pick the resolution you want the game to run at and 60 FPS, and keep the codec on HEVC
 (H.265): at 4K, H.264 manages only about 30 fps. If the picture breaks up over Wi-Fi, lower the bitrate. A lower
@@ -215,14 +212,13 @@ page. Restart Sunshine and reopen Moonlight after changing one.
 4. To finish, quit the app from Moonlight (back on its list of apps, open the game's tile menu and choose Quit App).
    That closes the game properly. Leaving the stream without quitting keeps the game running for next time.
 
-**On an iPad:** pair Moonlight the same way, and with the iPad in landscape choose the full-screen resolution in
-Moonlight's settings. The game then runs at the iPad's own size and shape (2420 x 1668 on an 11" iPad Pro), and the
-example scripts point the game at that size. It's about twice the pixels of 1080p, so expect fewer frames: Mass
-Effect 1 ran at 50 - 60 fps on the M3 Pro.
+**On an iPad:** with the iPad in landscape, choose the full-screen resolution in Moonlight's settings. The game then
+runs at the iPad's own size and shape (2420 x 1668 on an 11" iPad Pro), and the example scripts point the game at
+that size.
 
 ## Part 3 (optional): a controller for streaming
 
-Pair the controller with the Apple TV (or iPad), and Sunshine hands it to the game as an Xbox controller through
+Pair the controller with the Apple TV or iPad, and Sunshine hands it to the game as an Xbox controller through
 OpenJoystickDriver (OJD), with rumble coming back to the controller in your hand.
 
 1. Download OJD 0.6.1 or later from its [releases](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver/-/releases),
@@ -259,8 +255,8 @@ parts above, it needs:
 | Command | What it does |
 |---|---|
 | `gs` | Whether the Mac can stream (unlocked, awake), Sunshine, OJD, the stream's display, memory, the game and the last cloud save sync. |
-| `gs run PROGRAM.exe` | Starts a Windows program in the bottle, such as an installer. |
-| `gs steam` | Starts Steam. |
+| `gs steam` | Starts Steam, installing it the first time. |
+| `gs run PROGRAM.exe` | Starts any other Windows program in the bottle, such as a game's own installer. |
 | `gs d3d GAME.exe` | Sets a DirectX 10 / 11 game up to draw with DXMT. |
 | `gs add-app EXAMPLE` | Adds an example's tiles to Sunshine. |
 | `gs up` | Starts OJD and Sunshine. Neither starts by itself after a restart. |

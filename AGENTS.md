@@ -12,7 +12,7 @@ what only they can do.
 - **Ask first:** which games; whether they want to stream to an Apple TV or iPad (part 2); whether they'll use a
   controller on the Mac, for streaming (part 3), or both. For each game, find its DirectX version (PCGamingWiki
   lists it) before part 1, step 4.
-- **Order:** `scripts/install.sh`, then `gs run <SteamSetup.exe>` and `gs steam`, then the person installs the game
+- **Order:** `scripts/install.sh`, then `gs steam` (it installs Steam the first time), then the person installs the game
   in Steam, then Direct3D per game (`gs d3d` for DirectX 10 / 11; `install.sh --d3dmetal` for DirectX 12), then the
   Mac app, then parts 2 and 3 if wanted. Check with `gs` as you go.
 - **Never start Wine programs, Steam, launchers, games or Sunshine from your own shell**: no `wine ...`, no
