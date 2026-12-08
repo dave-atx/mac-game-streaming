@@ -18,6 +18,15 @@ streaming to an Apple TV 4K over Wi-Fi. Mass Effect is the worked example in `ex
 other Steam games. Setup needs Terminal (you paste commands, no programming involved). It's a work in progress, and
 the steps I haven't run on a fresh Mac are marked; issues and corrections are welcome.
 
+**Do it yourself, or have your AI agent help.** Everything below is written for a person to follow, but a coding
+agent that can run Terminal commands (Claude Code, Codex, etc) can do most of it with you. Paste this in to start:
+
+```
+Help me set up Windows Steam games on my Mac by following https://github.com/dave-atx/mac-game-streaming. First ask me which game, whether I want to stream it to an Apple TV or iPad, and whether I'll use a controller; then do the steps that apply, and hand me the commands that start Steam, a game or Sunshine to run myself (Wine and Sunshine pass on your environment, tokens included, to everything they start).
+```
+
+The agent can't allow macOS permission prompts or sign in to Steam for you; it'll stop and ask when it gets there.
+
 ## What it's made of
 
 | Piece | What it does | License |
@@ -30,8 +39,8 @@ the steps I haven't run on a fresh Mac are marked; issues and corrections are we
 | [OpenJoystickDriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver) | Turns a streamed controller into a gamepad on the Mac | Apache |
 | This repo | `gs` (start, stop, status), the per-game scripts and the Mac app | MIT |
 
-What won't work: games with anti-cheat generally don't run under Wine. DXMT covers DirectX 10 and 11 games; I
-haven't tried DirectX 9 or 12 ones, which would go through Wine's own versions instead. HDR isn't supported.
+What won't work: games with anti-cheat generally don't run under Wine, and HDR isn't supported. DirectX 11 games
+are the sweet spot; see [DirectX 9 and 12 games](#directx-9-and-12-games).
 
 ## Part 1: Steam and your games on the Mac
 
@@ -139,6 +148,17 @@ done
 Do the same for the game's own launcher if it has one. Don't switch these DLLs for the whole bottle: Steam's window
 goes black. For Mass Effect, `examples/mass-effect-le/setup-d3d.sh` does all of this, Steam included.
 
+#### DirectX 9 and 12 games
+
+The steps above are for DirectX 10 and 11, which DXMT handles. I've only run DirectX 11 games, so the rest is what I'd
+try first:
+
+- **DirectX 9:** skip step 4. Wine draws these itself.
+- **DirectX 12:** if the game also has a DirectX 11 mode, use it (in its settings, or a launch option like `-dx11`;
+  check the game's PCGamingWiki page) and follow step 4. Otherwise it goes through Wine's own DirectX 12, which is hit
+  or miss. Apple's D3DMetal (part of the Game Porting Toolkit) runs more DirectX 12 games and this engine can load
+  it, but it's free to download, not open source, so it's outside this guide.
+
 ### 5. Play
 
 Start Steam (the last command in step 3) and press Play. In the game's settings, choose borderless (windowed
@@ -176,8 +196,9 @@ holds 60 fps at 1080p on an M3 Pro and drops to about 35 at 1440p, so I play it 
 
 ### 1. Install Sunshine
 
-1. Download `Sunshine-gamepads-<version>-arm64.dmg` (2026.12.6 or later) from the
-   [releases](https://github.com/dave-atx/sunshine-macos-gamepads/releases) and drag **Sunshine** into Applications.
+1. Download the latest version of Sunshine with gamepads,
+   [`Sunshine-gamepads-<version>-arm64.dmg`](https://github.com/dave-atx/sunshine-macos-gamepads/releases/latest),
+   and drag **Sunshine** into Applications.
    It's signed and notarized. Quit any other Sunshine first.
 2. Start it with `gs up`, rather than from the Finder (it starts OpenJoystickDriver too, if you set that up in
    part 3).
