@@ -3,6 +3,8 @@ wine TMP//SteamSetup.exe /S
 wineserver -w
 wine HOME/prefix/drive_c/Program Files (x86)/Steam/steam.exe
 exit 0
-Steam isn't in the bottle yet; downloading Valve's installer
-installing Steam (a minute)
+Steam isn't in the bottle yet. Downloading Valve's installer...
+Installing Steam in the bottle (about a minute)...
+Steam is installed. On its first start it updates itself, which takes a few minutes with nothing on
+screen; its sign-in window appears when it's done.
 starting steam.exe in the bottle (output in TMP//gs-run.log)

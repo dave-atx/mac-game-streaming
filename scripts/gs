@@ -179,12 +179,12 @@ cmd_steam() {
       exit 1
     fi
     setup="${TMPDIR:-/tmp}/SteamSetup.exe"
-    echo "Steam isn't in the bottle yet; downloading Valve's installer"
-    curl -fsSL -o "$setup" "$STEAM_SETUP_URL" || {
+    echo "Steam isn't in the bottle yet. Downloading Valve's installer..."
+    curl -fL --progress-bar -o "$setup" "$STEAM_SETUP_URL" || {
       echo "gs: couldn't download $STEAM_SETUP_URL" >&2
       exit 1
     }
-    echo "installing Steam (a minute)"
+    echo "Installing Steam in the bottle (about a minute)..."
     # /S: the installer's silent mode, so there's nothing to click through.
     gs_clean_env wine "$setup" /S >>"$RUN_LOG" 2>&1
     wineserver -w
@@ -193,6 +193,8 @@ cmd_steam() {
       echo "gs: Steam's installer ran, but there's no steam.exe; see $RUN_LOG" >&2
       exit 1
     fi
+    echo "Steam is installed. On its first start it updates itself, which takes a few minutes with nothing on"
+    echo "screen; its sign-in window appears when it's done."
   fi
   cmd_run "$STEAM_EXE" "$@"
 }

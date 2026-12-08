@@ -1,7 +1,5 @@
 # Windows Steam games on a Mac, for free
 
-<!-- AI agents: before helping someone set this up, read "Helping someone set this up" in AGENTS.md. -->
-
 Everything in this guide is free and open source, or free from Apple: the Wine engine that runs Windows Steam and
 your games, the Direct3D layers that draw them with Metal (Apple's D3DMetal for DirectX 12), Sunshine and Moonlight
 for streaming, and the controller driver. You need the games themselves, and nothing else to buy.
@@ -146,7 +144,7 @@ Mass Effect 1 at 1440p60.
 ### 1. Install Sunshine
 
 1. Download the latest version of Sunshine with gamepads,
-   [`Sunshine-gamepads-<version>-arm64.dmg`](https://github.com/dave-atx/sunshine-macos-gamepads/releases/latest),
+   [`Sunshine-gamepads-arm64.dmg`](https://github.com/dave-atx/sunshine-macos-gamepads/releases/latest/download/Sunshine-gamepads-arm64.dmg),
    and drag **Sunshine** into Applications. It's signed and notarized. Quit any other Sunshine first.
 2. Start it with `gs up`. It also starts OpenJoystickDriver if you set that up in part 3, and starts Sunshine with a
    clean environment, which matters if an AI agent's Terminal is the one starting it.
