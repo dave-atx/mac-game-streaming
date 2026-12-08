@@ -15,7 +15,7 @@ TIMEOUT="${SKIP_LAUNCHER_TIMEOUT:-120}"
 game_running() { pgrep -qf 'SeekFreeLoadingPCConsole'; }
 launcher_pid() { pgrep -f 'Launcher.MassEffectLauncher\.exe' | head -n 1; }
 
-press_return() {  # PID
+press_return() { # PID
   /usr/bin/osascript -l JavaScript >/dev/null 2>&1 <<JXA
 ObjC.import('AppKit');
 ObjC.import('CoreGraphics');

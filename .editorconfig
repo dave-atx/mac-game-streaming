@@ -1,0 +1,18 @@
+# shfmt reads these (shfmt -d / -w with no flags).
+root = true
+
+[*]
+end_of_line = lf
+insert_final_newline = true
+
+# Separate sections: a pattern with a slash is matched from this folder, so "*.sh" in the same braces as
+# "scripts/gs" would only match at the top level.
+[*.sh]
+indent_style = space
+indent_size = 2
+switch_case_indent = true
+
+[{scripts/gs,tests/trace/shim/*}]
+indent_style = space
+indent_size = 2
+switch_case_indent = true

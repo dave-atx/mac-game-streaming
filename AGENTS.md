@@ -47,6 +47,7 @@ Run before committing:
 
 ```sh
 shellcheck -x -S warning scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/*
+shfmt -d scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/*
 tests/trace/run.sh
 ```
 
@@ -64,6 +65,7 @@ measurable difference on an M3 Pro (see git history before its removal if a futu
 
 ## Style
 
+- Format with `shfmt -w` (settings in `.editorconfig`: 2 spaces, indented `case` arms).
 - POSIX `sh` with macOS's BSD tools (`sed -i ''`, no GNU options). Python only as `python3 -I`, standard library.
 - Comments say why, especially when a line exists because of an incident.
 - Commit messages: plain imperative subject, no prefix; a body when the why isn't obvious. No AI attribution.

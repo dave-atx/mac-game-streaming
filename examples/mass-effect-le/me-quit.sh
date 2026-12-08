@@ -22,7 +22,7 @@ fi
 
 procs() { wine winedbg --command "info proc" 2>/dev/null; }
 running() { procs | grep -qE "$1"; }
-wait_gone() {  # pattern seconds
+wait_gone() { # pattern seconds
   i=0
   while [ $i -lt "$2" ]; do
     running "$1" || return 0
@@ -37,15 +37,23 @@ sync_state() {
 }
 syncing() { sync_state | grep -qi 'post game termination'; }
 
-pgrep -qx wineserver || { sleep 2; exit 0; }
+pgrep -qx wineserver || {
+  sleep 2; exit 0
+}
 
 if [ "${1:-}" = --finish ]; then
   if running 'EADesktop\.exe'; then
     # EA starts the upload a few seconds after the game process ends.
     i=0
-    while [ $i -lt 20 ] && ! syncing && running 'EADesktop\.exe'; do sleep 1; i=$((i + 1)); done
+    while [ $i -lt 20 ] && ! syncing && running 'EADesktop\.exe'; do
+      sleep 1
+      i=$((i + 1))
+    done
     i=0
-    while [ $i -lt 120 ] && syncing && running 'EADesktop\.exe'; do sleep 1; i=$((i + 1)); done
+    while [ $i -lt 120 ] && syncing && running 'EADesktop\.exe'; do
+      sleep 1
+      i=$((i + 1))
+    done
     # After a successful sync EADesktop quits on its own; give it a moment to do so cleanly.
     wait_gone 'EADesktop\.exe' 15 || true
     if syncing; then echo "EA cloud sync unfinished, quitting anyway"; else sync_state | cut -c1-220; fi

@@ -6,7 +6,9 @@ set -eu
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)"
 . "$GS_HOME/scripts/wine-env.sh"
 GAME="${1:-1}"
-if pgrep -qf 'steam\.exe'; then echo "quit Steam first (me-quit.sh)" >&2; exit 1; fi
+if pgrep -qf 'steam\.exe'; then
+  echo "quit Steam first (me-quit.sh)" >&2; exit 1
+fi
 for f in "$WINEPREFIX/drive_c/Program Files (x86)/Steam/userdata/"*/config/localconfig.vdf; do
   python3 -I - "$f" "-game $GAME -autoterminate" <<'EOF'
 import re, sys

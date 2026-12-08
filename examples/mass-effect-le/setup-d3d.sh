@@ -7,7 +7,8 @@
 # winemetal.dll stays the engine's builtin (it must match the engine's winemetal.so).
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)"
 . "$GS_HOME/scripts/wine-env.sh"
-S32="$WINEPREFIX/drive_c/windows/system32"; S64="$WINEPREFIX/drive_c/windows/syswow64"
+S32="$WINEPREFIX/drive_c/windows/system32"
+S64="$WINEPREFIX/drive_c/windows/syswow64"
 W="$GS_RUNTIME/Wine/lib/wine"
 # system32/syswow64: DXVK d3d11/d3d10core; this DXVK build has no 64-bit dxgi, so dxgi stays Wine's builtin.
 cp "$GS_RUNTIME/DXVK/x64/d3d11.dll" "$GS_RUNTIME/DXVK/x64/d3d10core.dll" "$S32/"

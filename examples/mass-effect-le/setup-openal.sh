@@ -31,7 +31,9 @@ if pgrep -qf "MassEffect1.exe"; then
 fi
 
 if [ "${1:-}" = --revert ]; then
-  [ -f "$BACKUP" ] || { echo "setup-openal: no $BACKUP to restore" >&2; exit 1; }
+  [ -f "$BACKUP" ] || {
+    echo "setup-openal: no $BACKUP to restore" >&2; exit 1
+  }
   cp -p "$BACKUP" "$DLL" && echo "setup-openal: restored Creative's OpenAL32.dll"
   exit
 fi
@@ -45,14 +47,18 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/setup-openal.XXXXXX")" || exit 1
 trap 'rm -rf "$WORK"' EXIT
 ZIP="${OPENAL_SOFT_ZIP:-$WORK/openal-soft.zip}"
 if [ -z "${OPENAL_SOFT_ZIP:-}" ]; then
-  curl -fsSL -o "$ZIP" "$URL" || { echo "setup-openal: download failed: $URL" >&2; exit 1; }
+  curl -fsSL -o "$ZIP" "$URL" || {
+    echo "setup-openal: download failed: $URL" >&2; exit 1
+  }
 fi
 if [ "$(sha "$ZIP")" != "$ZIP_SHA256" ]; then
   echo "setup-openal: $ZIP doesn't match the pinned SHA-256 for OpenAL Soft $VERSION; nothing changed" >&2
   exit 1
 fi
 unzip -q -j -d "$WORK" "$ZIP" "openal-soft-$VERSION-bin/bin/Win64/soft_oal.dll" || exit 1
-[ "$(sha "$WORK/soft_oal.dll")" = "$DLL_SHA256" ] || { echo "setup-openal: unexpected soft_oal.dll in the zip" >&2; exit 1; }
+[ "$(sha "$WORK/soft_oal.dll")" = "$DLL_SHA256" ] || {
+  echo "setup-openal: unexpected soft_oal.dll in the zip" >&2; exit 1
+}
 
 # Keep the first DLL we replace: after a Steam verify it's Creative's again, and the backup is the same file.
 [ -f "$BACKUP" ] || cp -p "$DLL" "$BACKUP" || exit 1

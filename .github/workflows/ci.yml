@@ -19,6 +19,12 @@ jobs:
           shellcheck -x -S warning scripts/gs scripts/*.sh \
             examples/mass-effect-le/*.sh examples/mass-effect-le/mac-app/*.sh tests/trace/run.sh tests/trace/shim/*
 
+      - name: Format
+        run: |
+          command -v shfmt >/dev/null || brew install shfmt
+          shfmt -d scripts/gs scripts/*.sh examples/mass-effect-le/*.sh examples/mass-effect-le/mac-app/*.sh \
+            tests/trace/run.sh tests/trace/shim/*
+
       - name: Lint examples
         run: |
           python3 -m json.tool examples/mass-effect-le/apps.json >/dev/null

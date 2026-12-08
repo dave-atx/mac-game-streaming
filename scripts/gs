@@ -10,9 +10,18 @@ SUNSHINE_BIN="$SUNSHINE_APP/Contents/MacOS/Sunshine"
 SUNSHINE_LOG="$HOME/.config/sunshine/sunshine.log"
 EALOG="$WINEPREFIX/drive_c/ProgramData/EA Desktop/Logs/EADesktop.log"
 
-if [ -t 1 ]; then OK="$(printf '\033[32m✓\033[0m')"; NO="$(printf '\033[31m✗\033[0m')"; DIM="$(printf '\033[2m')"; END="$(printf '\033[0m')"
-else OK="ok"; NO="--"; DIM=""; END=""; fi
-row() { printf '%s %-12s %s\n' "$1" "$2" "$3"; }  # mark label text
+if [ -t 1 ]; then
+  OK="$(printf '\033[32m✓\033[0m')"
+  NO="$(printf '\033[31m✗\033[0m')"
+  DIM="$(printf '\033[2m')"
+  END="$(printf '\033[0m')"
+else
+  OK="ok"
+  NO="--"
+  DIM=""
+  END=""
+fi
+row() { printf '%s %-12s %s\n' "$1" "$2" "$3"; } # mark label text
 
 sunshine_pid() { pgrep -f "^$SUNSHINE_BIN" | head -1; }
 ojd_state() { ojd --json status 2>/dev/null | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["service"]["state"])' 2>/dev/null || echo "not running"; }
@@ -39,21 +48,26 @@ wine_procs() { wine winedbg --command "info proc" 2>/dev/null | sed -n "s/.*'\(.
 
 cmd_status() {
   # Can a stream start? Sunshine's virtual display refuses while locked or asleep, and Moonlight shows an error.
-  state=$(display_state); mac=${state%%|*}; vd=${state#*|}
+  state=$(display_state)
+  mac=${state%%|*}
+  vd=${state#*|}
   case "$mac" in
     ok) row "$OK" "Mac" "unlocked, displays awake" ;;
     asleep) row "$NO" "Mac" "the displays are asleep ${DIM}(a stream can't start; wake and unlock it first)${END}" ;;
     *) row "$NO" "Mac" "the Mac is locked ${DIM}(a stream can't start; unlock it first)${END}" ;;
   esac
 
-  if pid=$(sunshine_pid) && [ -n "$pid" ]; then row "$OK" "Sunshine" "running (pid $pid)"
+  if pid=$(sunshine_pid) && [ -n "$pid" ]; then
+    row "$OK" "Sunshine" "running (pid $pid)"
   else row "$NO" "Sunshine" "not running ${DIM}(gs up)${END}"; fi
 
   state=$(ojd_state)
-  if [ "$state" = Running ]; then row "$OK" "Joystick" "OpenJoystickDriver running"
+  if [ "$state" = Running ]; then
+    row "$OK" "Joystick" "OpenJoystickDriver running"
   else row "$NO" "Joystick" "OpenJoystickDriver $state ${DIM}(gs up)${END}"; fi
 
-  if [ -n "$vd" ]; then row "$OK" "Display" "virtual display ${vd% *} at ${vd#* }"
+  if [ -n "$vd" ]; then
+    row "$OK" "Display" "virtual display ${vd% *} at ${vd#* }"
   else row "$DIM-$END" "Display" "no virtual display ${DIM}(Sunshine creates one when a stream starts)${END}"; fi
 
   # Heavy swap stalls every process now and then, Sunshine's audio capture included: on 2026-12-01, with 24 GB
@@ -66,7 +80,8 @@ cmd_status() {
     row "$NO" "Memory" "${swap_gb} GB swapped out$([ "$pressure" -gt 1 ] && echo ", under pressure") ${DIM}(stutter and audio crackle likely: restart the Mac, quit browsers before streaming)${END}"
   else row "$OK" "Memory" "${swap_gb} GB swapped out"; fi
 
-  if pgrep -qx wineserver; then row "$OK" "Bottle" "running: $(wine_procs)"
+  if pgrep -qx wineserver; then
+    row "$OK" "Bottle" "running: $(wine_procs)"
   else row "$DIM-$END" "Bottle" "stopped"; fi
 
   last=$(grep -iE 'cloud sync completed successfully|cloud sync failed|post game termination' "$EALOG" 2>/dev/null | tail -1)
@@ -90,7 +105,11 @@ cmd_up() {
     env -i HOME="$HOME" USER="$USER" LOGNAME="${LOGNAME:-$USER}" SHELL="${SHELL:-/bin/zsh}" TMPDIR="${TMPDIR:-/tmp}" \
       LANG="${LANG:-en_US.UTF-8}" PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
       open -n -g "$SUNSHINE_APP"
-    i=0; while [ $i -lt 20 ] && [ -z "$(sunshine_pid)" ]; do sleep 1; i=$((i + 1)); done
+    i=0
+    while [ $i -lt 20 ] && [ -z "$(sunshine_pid)" ]; do
+      sleep 1
+      i=$((i + 1))
+    done
   fi
   cmd_status
 }
@@ -99,7 +118,11 @@ cmd_down() {
   cmd_quit
   if pid=$(sunshine_pid) && [ -n "$pid" ]; then
     kill "$pid"
-    i=0; while [ $i -lt 15 ] && kill -0 "$pid" 2>/dev/null; do sleep 1; i=$((i + 1)); done
+    i=0
+    while [ $i -lt 15 ] && kill -0 "$pid" 2>/dev/null; do
+      sleep 1
+      i=$((i + 1))
+    done
   fi
   [ "$(ojd_state)" = Running ] && ojd service stop
   cmd_status
@@ -115,7 +138,11 @@ cmd_quit() {
   else
     wineserver -k
   fi
-  i=0; while [ $i -lt 180 ] && pgrep -qx wineserver; do sleep 1; i=$((i + 1)); done
+  i=0
+  while [ $i -lt 180 ] && pgrep -qx wineserver; do
+    sleep 1
+    i=$((i + 1))
+  done
   if [ -n "${GS_QUIT_LOG:-}" ]; then tail -n 3 "$GS_QUIT_LOG"; fi
 }
 
@@ -131,7 +158,7 @@ case "${1:-status}" in
   down) cmd_down ;;
   quit) cmd_quit ;;
   logs) cmd_logs ;;
-  -h|--help|help)
+  -h | --help | help)
     cat <<EOF
 usage: gs [command]
   status   (default) Mac lock state, Sunshine, OpenJoystickDriver, virtual display, bottle, last EA sync
@@ -141,5 +168,7 @@ usage: gs [command]
   logs     follow the Sunshine log and GS_LOGS
 EOF
     ;;
-  *) echo "gs: unknown command '$1' (gs help)" >&2; exit 64 ;;
+  *)
+    echo "gs: unknown command '$1' (gs help)" >&2; exit 64
+    ;;
 esac
