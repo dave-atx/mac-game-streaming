@@ -1,4 +1,4 @@
-# Lines to add to ~/.config/sunshine/sunshine.conf, for the fork (dave-atx/sunshine-macos-gamepads 2026.12.5 or
+# Lines to add to ~/.config/sunshine/sunshine.conf, for the fork (dave-atx/sunshine-macos-gamepads 2026.12.6 or
 # later).
 
 # Give each stream its own display, made at the client's resolution and removed afterwards.
