@@ -16,6 +16,7 @@ added: Mass Effect 3
         },
         {
             "name": "Mass Effect Legendary Edition",
+            "display": "virtual-move",
             "capture-apps": [
                 "wine"
             ],
@@ -31,6 +32,7 @@ added: Mass Effect 3
         },
         {
             "name": "Mass Effect 2",
+            "display": "virtual-move",
             "capture-apps": [
                 "wine"
             ],
@@ -46,6 +48,7 @@ added: Mass Effect 3
         },
         {
             "name": "Mass Effect 3",
+            "display": "virtual-move",
             "capture-apps": [
                 "wine"
             ],

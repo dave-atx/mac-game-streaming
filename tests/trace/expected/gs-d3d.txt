@@ -10,8 +10,17 @@ cp HOME/runtime/Libraries/DXMT/x64/dxgi.dll HOME/prefix/drive_c/Games/Some Game/
 wine reg add HKCU\Software\Wine\AppDefaults\Launcher.exe\DllOverrides /v dxgi /t REG_SZ /d native /f
 cp HOME/runtime/Libraries/DXMT/x64/d3d10core.dll HOME/prefix/drive_c/Games/Some Game/
 wine reg add HKCU\Software\Wine\AppDefaults\Launcher.exe\DllOverrides /v d3d10core /t REG_SZ /d native /f
+cp HOME/runtime/Libraries/DXMT/x64/d3d11.dll HOME/prefix/drive_c/Games/Some Game/
+wine reg add HKCU\Software\Wine\AppDefaults\Both.exe\DllOverrides /v d3d11 /t REG_SZ /d native /f
+cp HOME/runtime/Libraries/DXMT/x64/dxgi.dll HOME/prefix/drive_c/Games/Some Game/
+wine reg add HKCU\Software\Wine\AppDefaults\Both.exe\DllOverrides /v dxgi /t REG_SZ /d native /f
+cp HOME/runtime/Libraries/DXMT/x64/d3d10core.dll HOME/prefix/drive_c/Games/Some Game/
+wine reg add HKCU\Software\Wine\AppDefaults\Both.exe\DllOverrides /v d3d10core /t REG_SZ /d native /f
 pgrep -qf steam\.exe
 wineserver -w
-exit 0
-Game.exe: DXMT
-Launcher.exe: DXMT
+exit 1
+Game.exe: DirectX 10 / 11: DXMT
+Launcher.exe: no DirectX named in it (a launcher?): DXMT anyway
+Both.exe: DirectX 11 and 12: DXMT, for its DirectX 11 mode
+New.exe: DirectX 12, which DXMT can't draw. Use Apple's D3DMetal: scripts/install.sh --d3dmetal
+Old.exe: DirectX 9, which Wine draws itself; nothing to do

@@ -199,13 +199,27 @@ cmd_steam() {
   cmd_run "$STEAM_EXE" "$@"
 }
 
+# The DirectX versions an .exe names. Games link or load Direct3D by DLL name, so the names are in the file. A game
+# with DirectX 11 and 12 modes names both; a launcher that only starts another .exe may name neither.
+d3d_versions() {
+  for v in 9 10 11 12; do
+    case $v in
+      10) pat='d3d10(_1)?\.dll' ;;
+      *) pat="d3d$v\.dll" ;;
+    esac
+    LC_ALL=C grep -a -i -q -E "$pat" "$1" && printf '%s ' "$v"
+  done
+}
+
 # Draw a game with DXMT (Direct3D 10 / 11 on Metal): its DLLs next to the game's .exe, where Windows looks first, and
-# an override for that .exe alone. A bottle-wide override breaks Steam's window, which needs DXVK.
+# an override for that .exe alone. A bottle-wide override breaks Steam's window, which needs DXVK. It checks which
+# DirectX the .exe uses first: DXMT can't draw DirectX 12, and DirectX 9 needs nothing.
 cmd_d3d() {
   if [ $# = 0 ]; then
     echo "usage: gs d3d GAME.exe [MORE.exe...]  (the game's 64-bit .exe, and its launcher's if it has one)" >&2
     exit 64
   fi
+  status=0
   for exe in "$@"; do
     case "$exe" in
       *.exe | *.EXE) ;;
@@ -220,14 +234,30 @@ cmd_d3d() {
     fi
     dir=$(dirname "$exe")
     name=$(basename "$exe")
+    found=" $(d3d_versions "$exe")"
+    case "$found" in
+      *" 1"[01]" "*"12 "*) how="DirectX 11 and 12: DXMT, for its DirectX 11 mode" ;;
+      *" 10 "* | *" 11 "*) how="DirectX 10 / 11: DXMT" ;;
+      *" 12 "*)
+        echo "$name: DirectX 12, which DXMT can't draw. Use Apple's D3DMetal: scripts/install.sh --d3dmetal" >&2
+        status=1
+        continue
+        ;;
+      *" 9 "*)
+        echo "$name: DirectX 9, which Wine draws itself; nothing to do"
+        continue
+        ;;
+      *) how="no DirectX named in it (a launcher?): DXMT anyway" ;;
+    esac
     for dll in d3d11 dxgi d3d10core; do
       cp "$GS_RUNTIME/DXMT/x64/$dll.dll" "$dir/" || exit 1
       gs_clean_env wine reg add "HKCU\\Software\\Wine\\AppDefaults\\$name\\DllOverrides" /v $dll /t REG_SZ /d native /f \
         >>"$RUN_LOG" 2>&1 || exit 1
     done
-    echo "$name: DXMT"
+    echo "$name: $how"
   done
   pgrep -qf 'steam\.exe' || wineserver -w
+  exit $status
 }
 
 # Add an example's Sunshine entries (examples/NAME/apps.json) to Sunshine's own list, with this repo's path in place

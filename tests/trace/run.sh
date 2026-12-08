@@ -238,8 +238,15 @@ GS_TEST_SECRET=leak run gs-steam "" 1 "$REPO/scripts/gs" steam
 cat "$WORK/gs-steam.txt.stdout" >>"$WORK/gs-steam.txt"
 check gs-steam
 GAMEDIR="$WORK/home/prefix/drive_c/Games/Some Game"
-mkdir -p "$GAMEDIR" && touch "$GAMEDIR/Game.exe" "$GAMEDIR/Launcher.exe"
-GS_TEST_SECRET=leak run gs-d3d "" 1 "$REPO/scripts/gs" d3d "$GAMEDIR/Game.exe" "$GAMEDIR/Launcher.exe"
+# Stand-in .exes holding the DLL names a game would: DirectX 11, none (a launcher), 11 and 12, 12 alone, and 9.
+mkdir -p "$GAMEDIR"
+printf 'MZ\0d3d11.dll\0dxgi.dll\0' >"$GAMEDIR/Game.exe"
+printf 'MZ\0kernel32.dll\0' >"$GAMEDIR/Launcher.exe"
+printf 'MZ\0d3d11.dll\0D3D12.dll\0' >"$GAMEDIR/Both.exe"
+printf 'MZ\0D3D12.DLL\0dxgi.dll\0' >"$GAMEDIR/New.exe"
+printf 'MZ\0d3d9.dll\0' >"$GAMEDIR/Old.exe"
+GS_TEST_SECRET=leak run gs-d3d "" 1 "$REPO/scripts/gs" d3d "$GAMEDIR/Game.exe" "$GAMEDIR/Launcher.exe" \
+  "$GAMEDIR/Both.exe" "$GAMEDIR/New.exe" "$GAMEDIR/Old.exe"
 cat "$WORK/gs-d3d.txt.stdout" >>"$WORK/gs-d3d.txt"
 check gs-d3d
 run gs-d3d-not-exe "" 1 "$REPO/scripts/gs" d3d "$GAMEDIR"

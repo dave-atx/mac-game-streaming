@@ -11,8 +11,8 @@
 # borderless window smaller than the display, so the stream shows desktop around the game. The display isn't
 # HiDPI, so its points (what Wine reports without RetinaMode) and pixels are the same.
 #
-# Sunshine (the fork, with virtual_display = enabled) passes the display's index, counted the way Wine counts
-# monitors, in SUNSHINE_VIRTUAL_DISPLAY_INDEX, and the client's size in SUNSHINE_CLIENT_WIDTH / HEIGHT.
+# Sunshine (the fork, with the app's "display": "virtual-move") passes the display's index, counted the way Wine
+# counts monitors, in SUNSHINE_VIRTUAL_DISPLAY_INDEX, and the client's size in SUNSHINE_CLIENT_WIDTH / HEIGHT.
 #
 # Only files that already have the keys are changed: MonitorIndex alone, ResX / ResY only as a pair.
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)"
