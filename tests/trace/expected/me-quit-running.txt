@@ -3,7 +3,6 @@ wine winedbg --command info proc
 wine taskkill /im MassEffect1.exe
 wine taskkill /im MassEffect2.exe
 wine taskkill /im MassEffect3.exe
-wine taskkill /im MassEffectLauncher.exe
 wine winedbg --command info proc
 wine winedbg --command info proc
 wine winedbg --command info proc

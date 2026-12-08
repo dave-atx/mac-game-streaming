@@ -50,7 +50,7 @@ run() {
     "$@" >>"$out.stdout" 2>&1
   status=$?
   # me-quit finishes in the background (--finish); wait for it so the trace is complete.
-  case "$name" in me-quit-running)
+  case "$name" in me-quit-running|me-quit-launcher)
     i=0; while [ $i -lt 20 ] && ! grep -q '^wineserver -k' "$out"; do sleep 1; i=$((i + 1)); done ;;
   esac
   echo "exit $status" >>"$out"
@@ -83,6 +83,8 @@ reset_settings; run set-display-no-display "" 1 "$EX/set-display.sh"
 show_settings set-display-no-display; check set-display-no-display
 run me-quit-idle "" 1 "$EX/me-quit.sh"; check me-quit-idle
 run me-quit-running "MassEffect1.exe" 0 "$EX/me-quit.sh"; check me-quit-running
+# On the launcher's screen: no WM_CLOSE (the launcher answers one by starting ME3), only the forced kill.
+run me-quit-launcher "MassEffectLauncher.exe" 0 "$EX/me-quit.sh"; check me-quit-launcher
 run set-launch-options "" 1 "$EX/set-launch-options.sh" 2; cat "$VDF" >>"$WORK/set-launch-options.txt"; check set-launch-options
 # A per-game entry: preselect ME3 (Steam closed), then hand over to skip-launcher.sh, which finds no launcher here.
 reset_settings; VD="$VD_NO_LG" run me-launch-me3 "EASteamLauncher.exe" 1 "$EX/me-launch.sh" 3

@@ -55,19 +55,23 @@ if [ "${1:-}" = --finish ]; then
   exit 0
 fi
 
-GAMES='MassEffect[123]\.exe|MassEffectLauncher\.exe'
+GAMES='MassEffect[123]\.exe'
 if running "$GAMES"; then
   # Ask politely first (WM_CLOSE), then force.
-  for exe in MassEffect1.exe MassEffect2.exe MassEffect3.exe MassEffectLauncher.exe; do
+  for exe in MassEffect1.exe MassEffect2.exe MassEffect3.exe; do
     wine taskkill /im "$exe" >/dev/null 2>&1
   done
   wait_gone "$GAMES" 15 || {
     echo "games ignored WM_CLOSE, forcing"
-    for exe in MassEffect1.exe MassEffect2.exe MassEffect3.exe MassEffectLauncher.exe; do
+    for exe in MassEffect1.exe MassEffect2.exe MassEffect3.exe; do
       wine taskkill /f /im "$exe" >/dev/null 2>&1
     done
   }
 fi
+# The launcher gets no WM_CLOSE: it never closes on one, and it answers it by starting ME3 (2026-12-07: quit from the
+# launcher screen, ME3 came up 3 s later and ran until the forced kill; every quit from the launcher did this). It
+# has nothing to save, so end it outright.
+wine taskkill /f /im MassEffectLauncher.exe >/dev/null 2>&1
 
 # Game windows are gone; the EA sync and the bottle shutdown continue in the background.
 nohup "$0" --finish >/dev/null 2>&1 &

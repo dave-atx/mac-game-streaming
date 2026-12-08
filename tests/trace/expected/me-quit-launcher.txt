@@ -1,0 +1,7 @@
+pgrep -qx wineserver
+wine winedbg --command info proc
+wine taskkill /f /im MassEffectLauncher.exe
+pgrep -qx wineserver
+wine winedbg --command info proc
+wineserver -k
+exit 0
