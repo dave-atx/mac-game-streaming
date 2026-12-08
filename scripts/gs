@@ -154,6 +154,8 @@ cmd_logs() {
 
 STEAM_EXE="$WINEPREFIX/drive_c/Program Files (x86)/Steam/steam.exe"
 RUN_LOG="${TMPDIR:-/tmp}/gs-run.log"
+# Valve's Windows installer; it updates Steam to the current version on the first start.
+STEAM_SETUP_URL="${GS_STEAM_SETUP_URL:-https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe}"
 
 # Start a Windows program (an installer, Steam, a game) in the bottle and return; its output goes to RUN_LOG.
 cmd_run() {
@@ -169,10 +171,28 @@ cmd_run() {
   gs_clean_env nohup wine "$@" >>"$RUN_LOG" 2>&1 &
 }
 
+# Start Steam, installing it into the bottle first if it isn't there.
 cmd_steam() {
   if [ ! -f "$STEAM_EXE" ]; then
-    echo "gs: Steam isn't installed in the bottle yet (gs run ~/Downloads/SteamSetup.exe)" >&2
-    exit 1
+    if [ ! -f "$WINEPREFIX/system.reg" ]; then
+      echo "gs: no bottle at $WINEPREFIX yet (run scripts/install.sh)" >&2
+      exit 1
+    fi
+    setup="${TMPDIR:-/tmp}/SteamSetup.exe"
+    echo "Steam isn't in the bottle yet; downloading Valve's installer"
+    curl -fsSL -o "$setup" "$STEAM_SETUP_URL" || {
+      echo "gs: couldn't download $STEAM_SETUP_URL" >&2
+      exit 1
+    }
+    echo "installing Steam (a minute)"
+    # /S: the installer's silent mode, so there's nothing to click through.
+    gs_clean_env wine "$setup" /S >>"$RUN_LOG" 2>&1
+    wineserver -w
+    rm -f "$setup"
+    if [ ! -f "$STEAM_EXE" ]; then
+      echo "gs: Steam's installer ran, but there's no steam.exe; see $RUN_LOG" >&2
+      exit 1
+    fi
   fi
   cmd_run "$STEAM_EXE" "$@"
 }
@@ -287,7 +307,7 @@ usage: gs [command]
   quit                  close the game (GS_QUIT) and stop the bottle
   logs                  follow the Sunshine log and GS_LOGS
   run PROGRAM.exe ...   start a Windows program in the bottle (an installer, a game), with a clean environment
-  steam                 start Steam in the bottle
+  steam                 start Steam in the bottle, installing it first if it isn't there
   d3d GAME.exe ...      draw a game with DXMT (Direct3D 10 / 11 on Metal)
   add-app EXAMPLE       add an example's entries (examples/EXAMPLE/apps.json) to Sunshine's apps
 EOF

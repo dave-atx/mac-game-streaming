@@ -23,8 +23,7 @@ ok   engine: HOME/Library/Application Support/mac-game-streaming/runtime/winecx-
 ok   bottle: HOME/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition
 ok   Steam's window set up to draw with DXVK
 
-Next: download Steam's Windows installer (SteamSetup.exe, from store.steampowered.com/about), then
-  gs run ~/Downloads/SteamSetup.exe
+Next: gs steam (it installs Steam in the bottle, then starts it)
 --- Wine/lib
 ./wine/x86_64-unix/wined3d.so: wine
 ./wine/x86_64-windows/d3d11.dll: wine

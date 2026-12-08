@@ -63,9 +63,9 @@ run() {
   esac
   # The stand-ins write to $HOME/.trace: TRACE is lost under gs's cleared environment, and they fall back to it.
   # gs run starts its program in the background, so wait for it.
-  case "$name" in gs-run | gs-steam)
+  case "$name" in gs-run | gs-steam | gs-steam-install)
     i=0
-    while [ $i -lt 10 ] && [ ! -f "$WORK/home/.trace" ]; do
+    while [ $i -lt 10 ] && ! grep -q '^wine .*steam\.exe\|^wine C:' "$WORK/home/.trace" 2>/dev/null; do
       sleep 1
       i=$((i + 1))
     done
@@ -230,10 +230,10 @@ touch "$WORK/home/prefix/system.reg"
 GS_TEST_SECRET=leak run gs-run "" 1 "$REPO/scripts/gs" run 'C:\Games\game.exe' -windowed
 cat "$WORK/gs-run.txt.stdout" >>"$WORK/gs-run.txt"
 check gs-run
-run gs-steam-missing "" 1 "$REPO/scripts/gs" steam
-cat "$WORK/gs-steam-missing.txt.stdout" >>"$WORK/gs-steam-missing.txt"
-check gs-steam-missing
-touch "$STEAM/steam.exe"
+# No Steam yet: gs steam downloads Valve's installer, runs it silently, then starts Steam.
+GS_TEST_SECRET=leak run gs-steam-install "" 1 "$REPO/scripts/gs" steam
+cat "$WORK/gs-steam-install.txt.stdout" >>"$WORK/gs-steam-install.txt"
+check gs-steam-install
 GS_TEST_SECRET=leak run gs-steam "" 1 "$REPO/scripts/gs" steam
 cat "$WORK/gs-steam.txt.stdout" >>"$WORK/gs-steam.txt"
 check gs-steam

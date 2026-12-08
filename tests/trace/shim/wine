@@ -1,6 +1,12 @@
 #!/bin/sh
 # Stand-in for wine: records the call in $TRACE (or $HOME/.trace, under a cleared environment) instead of doing anything.
 echo "wine $*" >>"${TRACE:-$HOME/.trace}"
+# Steam's installer: put a steam.exe where it would.
+case "${1:-}" in *SteamSetup.exe)
+  mkdir -p "$WINEPREFIX/drive_c/Program Files (x86)/Steam"
+  : >"$WINEPREFIX/drive_c/Program Files (x86)/Steam/steam.exe"
+  ;;
+esac
 # The runner sets GS_TEST_SECRET where the caller is supposed to clear the environment first.
 if [ -n "${GS_TEST_SECRET:-}" ]; then echo "wine saw GS_TEST_SECRET" >>"${TRACE:-$HOME/.trace}"; fi
 # `winedbg info proc` lists the Windows processes; FAKE_PROCS decides what's "running".

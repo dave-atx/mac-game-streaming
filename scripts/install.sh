@@ -4,7 +4,7 @@
 #   - the Wine engine, downloaded with curl (a browser download gets quarantined, and macOS then blocks Wine's
 #     unsigned programs) and checked against its pinned SHA-256
 #   - a bottle, with DXVK set up for Steam's web helper only (Steam's window is black without it)
-# It doesn't install or start Steam: that's `gs run ~/Downloads/SteamSetup.exe`, then `gs steam`.
+# It doesn't install or start Steam: that's `gs steam`, which installs Steam the first time.
 #
 #   scripts/install.sh
 #   scripts/install.sh --d3dmetal PATH   also copy Apple's D3DMetal into the engine, from the mounted
@@ -172,6 +172,5 @@ echo "ok   Steam's window set up to draw with DXVK"
 
 if [ ! -f "$WINEPREFIX/drive_c/Program Files (x86)/Steam/steam.exe" ]; then
   echo
-  echo "Next: download Steam's Windows installer (SteamSetup.exe, from store.steampowered.com/about), then"
-  echo "  gs run ~/Downloads/SteamSetup.exe"
+  echo "Next: gs steam (it installs Steam in the bottle, then starts it)"
 fi

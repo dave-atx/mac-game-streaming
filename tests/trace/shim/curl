@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stand-in for curl: records the URL and writes FAKE_ENGINE to the -o file instead of downloading.
+# Stand-in for curl: records the URL and writes FAKE_ENGINE (or nothing) to the -o file instead of downloading.
 out=""
 url=""
 while [ $# -gt 0 ]; do
@@ -16,4 +16,4 @@ while [ $# -gt 0 ]; do
   esac
 done
 echo "curl $url" >>"${TRACE:-$HOME/.trace}"
-/bin/cp "$FAKE_ENGINE" "$out"
+if [ -n "${FAKE_ENGINE:-}" ]; then /bin/cp "$FAKE_ENGINE" "$out"; else : >"$out"; fi
