@@ -1,0 +1,6 @@
+pgrep -f ^HOME/Sunshine.app/Contents/MacOS/Sunshine
+exit 0
+already there: Mass Effect Legendary Edition
+already there: Mass Effect 1
+already there: Mass Effect 2
+already there: Mass Effect 3

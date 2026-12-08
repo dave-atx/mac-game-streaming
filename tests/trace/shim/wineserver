@@ -1,4 +1,4 @@
 #!/bin/sh
 # Stand-in for wineserver: records the call in $TRACE instead of doing anything.
-echo "wineserver $*" >>"$TRACE"
+echo "wineserver $*" >>"${TRACE:-$HOME/.trace}"
 exit 0

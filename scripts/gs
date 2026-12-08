@@ -152,20 +152,144 @@ cmd_logs() {
   exec tail -n 20 -F "$SUNSHINE_LOG" ${GS_LOGS:-}
 }
 
+STEAM_EXE="$WINEPREFIX/drive_c/Program Files (x86)/Steam/steam.exe"
+RUN_LOG="${TMPDIR:-/tmp}/gs-run.log"
+
+# Start a Windows program (an installer, Steam, a game) in the bottle and return; its output goes to RUN_LOG.
+cmd_run() {
+  if [ $# = 0 ]; then
+    echo "usage: gs run PROGRAM.exe [ARGS...]" >&2
+    exit 64
+  fi
+  if [ ! -f "$WINEPREFIX/system.reg" ]; then
+    echo "gs: no bottle at $WINEPREFIX yet (run scripts/install.sh)" >&2
+    exit 1
+  fi
+  echo "starting $(basename "$1") in the bottle (output in $RUN_LOG)"
+  gs_clean_env nohup wine "$@" >>"$RUN_LOG" 2>&1 &
+}
+
+cmd_steam() {
+  if [ ! -f "$STEAM_EXE" ]; then
+    echo "gs: Steam isn't installed in the bottle yet (gs run ~/Downloads/SteamSetup.exe)" >&2
+    exit 1
+  fi
+  cmd_run "$STEAM_EXE" "$@"
+}
+
+# Draw a game with DXMT (Direct3D 10 / 11 on Metal): its DLLs next to the game's .exe, where Windows looks first, and
+# an override for that .exe alone. A bottle-wide override breaks Steam's window, which needs DXVK.
+cmd_d3d() {
+  if [ $# = 0 ]; then
+    echo "usage: gs d3d GAME.exe [MORE.exe...]  (the game's 64-bit .exe, and its launcher's if it has one)" >&2
+    exit 64
+  fi
+  for exe in "$@"; do
+    case "$exe" in
+      *.exe | *.EXE) ;;
+      *)
+        echo "gs: $exe isn't an .exe" >&2
+        exit 64
+        ;;
+    esac
+    if [ ! -f "$exe" ]; then
+      echo "gs: no such file: $exe" >&2
+      exit 1
+    fi
+    dir=$(dirname "$exe")
+    name=$(basename "$exe")
+    for dll in d3d11 dxgi d3d10core; do
+      cp "$GS_RUNTIME/DXMT/x64/$dll.dll" "$dir/" || exit 1
+      gs_clean_env wine reg add "HKCU\\Software\\Wine\\AppDefaults\\$name\\DllOverrides" /v $dll /t REG_SZ /d native /f \
+        >>"$RUN_LOG" 2>&1 || exit 1
+    done
+    echo "$name: DXMT"
+  done
+  pgrep -qf 'steam\.exe' || wineserver -w
+}
+
+# Add an example's Sunshine entries (examples/NAME/apps.json) to Sunshine's own list, with this repo's path in place
+# of the examples' /Users/YOU/src/mac-game-streaming. Entries whose name is already there are left alone.
+cmd_add_app() {
+  if [ $# != 1 ]; then
+    echo "usage: gs add-app EXAMPLE  (a folder in $GS_HOME/examples, e.g. mass-effect-le, or an apps.json)" >&2
+    exit 64
+  fi
+  src=$1
+  [ -f "$src" ] || src="$GS_HOME/examples/$1/apps.json"
+  if [ ! -f "$src" ]; then
+    echo "gs: no apps.json for '$1' (examples: $(ls "$GS_HOME/examples" | tr '\n' ' '))" >&2
+    exit 1
+  fi
+  dest="$HOME/.config/sunshine/apps.json"
+  if [ ! -f "$dest" ]; then
+    echo "gs: $dest doesn't exist yet; start Sunshine once (gs up) and try again" >&2
+    exit 1
+  fi
+  python3 -I - "$src" "$dest" "$GS_HOME" <<'EOF' || exit 1
+import json, shutil, sys
+src, dest, home = sys.argv[1:]
+with open(src, encoding="utf-8") as f:
+    new = json.loads(f.read().replace("/Users/YOU/src/mac-game-streaming", home))["apps"]
+with open(dest, encoding="utf-8") as f:
+    current = json.load(f)
+apps = current.setdefault("apps", [])
+names = {app.get("name") for app in apps}
+added = [app for app in new if app.get("name") not in names]
+for app in new:
+    if app.get("name") in names:
+        print(f"already there: {app['name']}")
+if not added:
+    sys.exit(0)
+shutil.copy2(dest, dest + ".backup")
+apps.extend(added)
+with open(dest + ".new", "w", encoding="utf-8") as f:
+    json.dump(current, f, indent=4)
+    f.write("\n")
+shutil.move(dest + ".new", dest)
+for app in added:
+    print(f"added: {app['name']}")
+print(f"(the old list is in {dest}.backup)")
+EOF
+  if [ -n "$(sunshine_pid)" ]; then
+    echo "restart Sunshine to see them in Moonlight: gs down, then gs up"
+  fi
+}
+
 case "${1:-status}" in
   status) cmd_status ;;
   up) cmd_up ;;
   down) cmd_down ;;
   quit) cmd_quit ;;
   logs) cmd_logs ;;
+  run)
+    shift
+    cmd_run "$@"
+    ;;
+  steam)
+    shift
+    cmd_steam "$@"
+    ;;
+  d3d)
+    shift
+    cmd_d3d "$@"
+    ;;
+  add-app)
+    shift
+    cmd_add_app "$@"
+    ;;
   -h | --help | help)
     cat <<EOF
 usage: gs [command]
-  status   (default) Mac lock state, Sunshine, OpenJoystickDriver, virtual display, bottle, last EA sync
-  up       start OpenJoystickDriver and Sunshine (e.g. after a reboot)
-  down     quit the game safely, then stop Sunshine and OpenJoystickDriver
-  quit     close the game (GS_QUIT) and stop the bottle
-  logs     follow the Sunshine log and GS_LOGS
+  status                (default) Mac lock state, Sunshine, OpenJoystickDriver, virtual display, bottle, last EA sync
+  up                    start OpenJoystickDriver and Sunshine (e.g. after a reboot)
+  down                  quit the game safely, then stop Sunshine and OpenJoystickDriver
+  quit                  close the game (GS_QUIT) and stop the bottle
+  logs                  follow the Sunshine log and GS_LOGS
+  run PROGRAM.exe ...   start a Windows program in the bottle (an installer, a game), with a clean environment
+  steam                 start Steam in the bottle
+  d3d GAME.exe ...      draw a game with DXMT (Direct3D 10 / 11 on Metal)
+  add-app EXAMPLE       add an example's entries (examples/EXAMPLE/apps.json) to Sunshine's apps
 EOF
     ;;
   *)

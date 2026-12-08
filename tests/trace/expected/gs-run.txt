@@ -1,0 +1,3 @@
+wine C:\Games\game.exe -windowed
+exit 0
+starting C:\Games\game.exe in the bottle (output in TMP//gs-run.log)

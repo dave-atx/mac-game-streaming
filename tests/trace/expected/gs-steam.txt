@@ -1,0 +1,3 @@
+wine HOME/prefix/drive_c/Program Files (x86)/Steam/steam.exe
+exit 0
+starting steam.exe in the bottle (output in TMP//gs-run.log)

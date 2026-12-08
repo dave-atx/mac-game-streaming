@@ -42,26 +42,42 @@ run() {
   name=$1 procs=$2 rc=$3 script=$4; shift 4
   out="$WORK/$name.txt"
   : >"$out"
+  rm -f "$WORK/home/.trace"
   # shellcheck disable=SC2086 # VD is "index width height" on purpose
   set -- ${VD:+SUNSHINE_VIRTUAL_DISPLAY_INDEX=${VD%% *}} ${VD:+SUNSHINE_CLIENT_WIDTH=$(echo "$VD" | cut -d' ' -f2)} \
     ${VD:+SUNSHINE_CLIENT_HEIGHT=${VD##* }} /bin/sh "$script" "$@"
-  env -i HOME="$WORK/home" PATH="$HERE/shim:/usr/bin:/bin" TMPDIR="$WORK/tmp/" TRACE="$out" \
+  env -i HOME="$WORK/home" PATH="$HERE/shim:/usr/bin:/bin" TMPDIR="$WORK/tmp/" TRACE="$WORK/home/.trace" \
     GS_CONFIG="${GS_CONFIG_OVERRIDE:-$HERE/config.env}" FAKE_PROCS="$procs" PGREP_RC="$rc" \
-    SKIP_LAUNCHER_TIMEOUT=0 OPENAL_SOFT_ZIP="${OPENAL_SOFT_ZIP:-}" \
+    SKIP_LAUNCHER_TIMEOUT=0 OPENAL_SOFT_ZIP="${OPENAL_SOFT_ZIP:-}" FAKE_ENGINE="${FAKE_ENGINE:-}" \
+    GS_ENGINE_SHA256="${GS_ENGINE_SHA256:-}" ROSETTA_RC="${ROSETTA_RC:-0}" GS_TEST_SECRET="${GS_TEST_SECRET:-}" \
     "$@" >>"$out.stdout" 2>&1
   status=$?
   # me-quit finishes in the background (--finish); wait for it so the trace is complete.
   case "$name" in me-quit-running | me-quit-launcher)
     i=0
-    while [ $i -lt 20 ] && ! grep -q '^wineserver -k' "$out"; do
+    while [ $i -lt 20 ] && ! grep -q '^wineserver -k' "$WORK/home/.trace" 2>/dev/null; do
       sleep 1
       i=$((i + 1))
     done
     ;;
   esac
+  # The stand-ins write to $HOME/.trace: TRACE is lost under gs's cleared environment, and they fall back to it.
+  # gs run starts its program in the background, so wait for it.
+  case "$name" in gs-run | gs-steam)
+    i=0
+    while [ $i -lt 10 ] && [ ! -f "$WORK/home/.trace" ]; do
+      sleep 1
+      i=$((i + 1))
+    done
+    ;;
+  esac
+  if [ -f "$WORK/home/.trace" ]; then
+    cat "$WORK/home/.trace" >>"$out"
+    rm "$WORK/home/.trace"
+  fi
   echo "exit $status" >>"$out"
   # POSIX sh keeps a VAR=value given before a function call after it returns; don't let it reach the next run.
-  unset VD
+  unset VD ROSETTA_RC FAKE_ENGINE GS_ENGINE_SHA256 GS_CONFIG_OVERRIDE OPENAL_SOFT_ZIP GS_TEST_SECRET
 }
 
 check() { # NAME
@@ -137,6 +153,111 @@ check gs-help
 GS_CONFIG_OVERRIDE=/nonexistent run no-config "" 1 "$REPO/scripts/gs" status
 cat "$WORK/no-config.txt.stdout" >>"$WORK/no-config.txt"
 check no-config
+
+# install.sh, against a fake engine download and a fake copy of Apple's D3DMetal payload.
+tree() { # DIR: every file and link under DIR, with its contents or target
+  (cd "$1" && find . \( -type f -o -type l \) | sort | while read -r f; do
+    if [ -L "$f" ]; then echo "$f -> $(readlink "$f")"; else echo "$f: $(cat "$f")"; fi
+  done)
+}
+ENG="$WORK/engine/Libraries"
+mkdir -p "$ENG/Wine/bin" "$ENG/Wine/lib/wine/x86_64-windows" "$ENG/Wine/lib/wine/x86_64-unix" "$ENG/DXVK/x64" \
+  "$ENG/DXVK/x32" "$ENG/DXMT/x64"
+/bin/cp "$HERE/shim/wine" "$HERE/shim/wineserver" "$ENG/Wine/bin/"
+for f in d3d11.dll dxgi.dll d3d12.dll; do echo wine >"$ENG/Wine/lib/wine/x86_64-windows/$f"; done
+echo wine >"$ENG/Wine/lib/wine/x86_64-unix/wined3d.so"
+tar -czf "$WORK/engine.tar.gz" -C "$WORK/engine" Libraries
+ENGINE_SUM=$(shasum -a 256 "$WORK/engine.tar.gz" | cut -d' ' -f1)
+EVAL="$WORK/Evaluation environment for Windows games"
+mkdir -p "$EVAL/redist/lib/external/D3DMetal.framework" "$EVAL/redist/lib/wine/x86_64-windows" \
+  "$EVAL/redist/lib/wine/x86_64-unix"
+echo apple >"$EVAL/redist/lib/external/D3DMetal.framework/D3DMetal"
+echo apple >"$EVAL/redist/lib/external/libd3dshared.dylib"
+for f in d3d11.dll d3d12.dll dxgi.dll nvapi64.dll; do echo apple >"$EVAL/redist/lib/wine/x86_64-windows/$f"; done
+for f in d3d11.so d3d12.so dxgi.so; do ln -s ../../external/libd3dshared.dylib "$EVAL/redist/lib/wine/x86_64-unix/$f"; done
+INSTALLED="$WORK/home/.config/mac-game-streaming/config.env"
+RT="$WORK/home/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0"
+BOTTLE="$WORK/home/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition"
+installed() { # NAME: append the script's output and the engine's Wine/lib (and Wine's kept originals) to the trace
+  cat "$WORK/$1.txt.stdout" >>"$WORK/$1.txt"
+  echo "--- Wine/lib" >>"$WORK/$1.txt"
+  [ -d "$RT/Libraries/Wine/lib" ] && tree "$RT/Libraries/Wine/lib" >>"$WORK/$1.txt"
+  echo "--- wine-originals" >>"$WORK/$1.txt"
+  [ -d "$RT/wine-originals" ] && tree "$RT/wine-originals" >>"$WORK/$1.txt"
+  true
+}
+# A download that doesn't match the pinned hash is refused and nothing is unpacked.
+FAKE_ENGINE="$WORK/engine.tar.gz" GS_ENGINE_SHA256=0000 GS_CONFIG_OVERRIDE="$INSTALLED" \
+  run install-bad-hash "" 1 "$REPO/scripts/install.sh"
+installed install-bad-hash
+ls -A "$RT" >>"$WORK/install-bad-hash.txt"
+# The fake engine's hash changes with every run (tar records file times).
+sed -i '' -E 's/got [0-9a-f]{64}/got HASH/' "$WORK/install-bad-hash.txt"
+check install-bad-hash
+# A fresh Mac: Rosetta missing, no config, no engine, no bottle. Wine mustn't see the caller's environment.
+rm -f "$INSTALLED"
+GS_TEST_SECRET=leak ROSETTA_RC=1 FAKE_ENGINE="$WORK/engine.tar.gz" GS_ENGINE_SHA256=$ENGINE_SUM GS_CONFIG_OVERRIDE="$INSTALLED" \
+  run install-fresh "" 1 "$REPO/scripts/install.sh"
+installed install-fresh
+readlink "$WORK/home/.local/bin/gs" >>"$WORK/install-fresh.txt"
+grep -c . "$INSTALLED" >>"$WORK/install-fresh.txt"
+check install-fresh
+# Again, with the bottle there (the wine stand-in doesn't make one) and Steam installed: nothing to download or create.
+touch "$BOTTLE/system.reg"
+mkdir -p "$BOTTLE/drive_c/Program Files (x86)/Steam" && touch "$BOTTLE/drive_c/Program Files (x86)/Steam/steam.exe"
+GS_CONFIG_OVERRIDE="$INSTALLED" run install-again "" 1 "$REPO/scripts/install.sh"
+installed install-again
+check install-again
+GS_CONFIG_OVERRIDE="$INSTALLED" run install-d3dmetal "" 1 "$REPO/scripts/install.sh" --d3dmetal "$EVAL"
+installed install-d3dmetal
+check install-d3dmetal
+# Twice in a row: Wine's originals stay Wine's, not the first copy of Apple's.
+GS_CONFIG_OVERRIDE="$INSTALLED" run install-d3dmetal-twice "" 1 "$REPO/scripts/install.sh" --d3dmetal "$EVAL"
+installed install-d3dmetal-twice
+check install-d3dmetal-twice
+GS_CONFIG_OVERRIDE="$INSTALLED" run install-remove-d3dmetal "" 1 "$REPO/scripts/install.sh" --remove-d3dmetal
+installed install-remove-d3dmetal
+check install-remove-d3dmetal
+GS_CONFIG_OVERRIDE="$INSTALLED" run install-d3dmetal-wrong-path "" 1 "$REPO/scripts/install.sh" --d3dmetal "$WORK"
+sed "s#$WORK#WORK#g" "$WORK/install-d3dmetal-wrong-path.txt.stdout" >>"$WORK/install-d3dmetal-wrong-path.txt"
+check install-d3dmetal-wrong-path
+
+# gs run / steam / d3d / add-app, with the test config (HOME/prefix).
+run gs-run-no-bottle "" 1 "$REPO/scripts/gs" run 'C:\Games\game.exe'
+cat "$WORK/gs-run-no-bottle.txt.stdout" >>"$WORK/gs-run-no-bottle.txt"
+check gs-run-no-bottle
+touch "$WORK/home/prefix/system.reg"
+GS_TEST_SECRET=leak run gs-run "" 1 "$REPO/scripts/gs" run 'C:\Games\game.exe' -windowed
+cat "$WORK/gs-run.txt.stdout" >>"$WORK/gs-run.txt"
+check gs-run
+run gs-steam-missing "" 1 "$REPO/scripts/gs" steam
+cat "$WORK/gs-steam-missing.txt.stdout" >>"$WORK/gs-steam-missing.txt"
+check gs-steam-missing
+touch "$STEAM/steam.exe"
+GS_TEST_SECRET=leak run gs-steam "" 1 "$REPO/scripts/gs" steam
+cat "$WORK/gs-steam.txt.stdout" >>"$WORK/gs-steam.txt"
+check gs-steam
+GAMEDIR="$WORK/home/prefix/drive_c/Games/Some Game"
+mkdir -p "$GAMEDIR" && touch "$GAMEDIR/Game.exe" "$GAMEDIR/Launcher.exe"
+GS_TEST_SECRET=leak run gs-d3d "" 1 "$REPO/scripts/gs" d3d "$GAMEDIR/Game.exe" "$GAMEDIR/Launcher.exe"
+cat "$WORK/gs-d3d.txt.stdout" >>"$WORK/gs-d3d.txt"
+check gs-d3d
+run gs-d3d-not-exe "" 1 "$REPO/scripts/gs" d3d "$GAMEDIR"
+sed "s#$WORK#WORK#g" "$WORK/gs-d3d-not-exe.txt.stdout" >>"$WORK/gs-d3d-not-exe.txt"
+check gs-d3d-not-exe
+run gs-add-app-no-sunshine "" 1 "$REPO/scripts/gs" add-app mass-effect-le
+cat "$WORK/gs-add-app-no-sunshine.txt.stdout" >>"$WORK/gs-add-app-no-sunshine.txt"
+check gs-add-app-no-sunshine
+# Sunshine's list already has Desktop and one of the example's entries.
+mkdir -p "$WORK/home/.config/sunshine"
+printf '{"env": {}, "apps": [{"name": "Desktop"}, {"name": "Mass Effect 1"}]}\n' >"$WORK/home/.config/sunshine/apps.json"
+run gs-add-app "" 1 "$REPO/scripts/gs" add-app mass-effect-le
+cat "$WORK/gs-add-app.txt.stdout" "$WORK/home/.config/sunshine/apps.json" >>"$WORK/gs-add-app.txt"
+python3 -I -m json.tool "$WORK/home/.config/sunshine/apps.json.backup" >>"$WORK/gs-add-app.txt"
+check gs-add-app
+run gs-add-app-again "" 1 "$REPO/scripts/gs" add-app mass-effect-le
+cat "$WORK/gs-add-app-again.txt.stdout" >>"$WORK/gs-add-app-again.txt"
+check gs-add-app-again
 
 echo "work files: $WORK"
 exit $FAIL

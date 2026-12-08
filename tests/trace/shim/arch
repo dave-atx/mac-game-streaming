@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stand-in for arch: records the call, and answers the Rosetta check with ROSETTA_RC (0: installed).
+echo "arch $*" >>"${TRACE:-$HOME/.trace}"
+exit "${ROSETTA_RC:-0}"

@@ -1,0 +1,9 @@
+arch -x86_64 /usr/bin/true
+exit 1
+ok   Rosetta
+ok   gs command in WORK/home/.local/bin
+     WORK/home/.local/bin isn't on your PATH yet. To fix it for new Terminal windows:
+       echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+ok   config: keeping WORK/home/.config/mac-game-streaming/config.env
+ok   engine: keeping WORK/home/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0/Libraries
+install: WORK doesn't look like Apple's evaluation environment (no redist/lib/external/D3DMetal.framework)

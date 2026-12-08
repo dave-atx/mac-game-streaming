@@ -1,0 +1,2 @@
+exit 64
+gs: WORK/home/prefix/drive_c/Games/Some Game isn't an .exe

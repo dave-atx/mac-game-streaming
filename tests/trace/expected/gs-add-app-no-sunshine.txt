@@ -1,0 +1,2 @@
+exit 1
+gs: HOME/.config/sunshine/apps.json doesn't exist yet; start Sunshine once (gs up) and try again

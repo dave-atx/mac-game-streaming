@@ -1,0 +1,17 @@
+cp HOME/runtime/Libraries/DXMT/x64/d3d11.dll HOME/prefix/drive_c/Games/Some Game/
+wine reg add HKCU\Software\Wine\AppDefaults\Game.exe\DllOverrides /v d3d11 /t REG_SZ /d native /f
+cp HOME/runtime/Libraries/DXMT/x64/dxgi.dll HOME/prefix/drive_c/Games/Some Game/
+wine reg add HKCU\Software\Wine\AppDefaults\Game.exe\DllOverrides /v dxgi /t REG_SZ /d native /f
+cp HOME/runtime/Libraries/DXMT/x64/d3d10core.dll HOME/prefix/drive_c/Games/Some Game/
+wine reg add HKCU\Software\Wine\AppDefaults\Game.exe\DllOverrides /v d3d10core /t REG_SZ /d native /f
+cp HOME/runtime/Libraries/DXMT/x64/d3d11.dll HOME/prefix/drive_c/Games/Some Game/
+wine reg add HKCU\Software\Wine\AppDefaults\Launcher.exe\DllOverrides /v d3d11 /t REG_SZ /d native /f
+cp HOME/runtime/Libraries/DXMT/x64/dxgi.dll HOME/prefix/drive_c/Games/Some Game/
+wine reg add HKCU\Software\Wine\AppDefaults\Launcher.exe\DllOverrides /v dxgi /t REG_SZ /d native /f
+cp HOME/runtime/Libraries/DXMT/x64/d3d10core.dll HOME/prefix/drive_c/Games/Some Game/
+wine reg add HKCU\Software\Wine\AppDefaults\Launcher.exe\DllOverrides /v d3d10core /t REG_SZ /d native /f
+pgrep -qf steam\.exe
+wineserver -w
+exit 0
+Game.exe: DXMT
+Launcher.exe: DXMT

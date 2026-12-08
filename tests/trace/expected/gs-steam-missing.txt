@@ -1,0 +1,2 @@
+exit 1
+gs: Steam isn't installed in the bottle yet (gs run ~/Downloads/SteamSetup.exe)

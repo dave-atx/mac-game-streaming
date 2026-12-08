@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stand-in for softwareupdate: records the call instead of installing anything.
+echo "softwareupdate $*" >>"${TRACE:-$HOME/.trace}"
+exit 0

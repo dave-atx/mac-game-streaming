@@ -1,0 +1,74 @@
+pgrep -f ^HOME/Sunshine.app/Contents/MacOS/Sunshine
+exit 0
+already there: Mass Effect 1
+added: Mass Effect Legendary Edition
+added: Mass Effect 2
+added: Mass Effect 3
+(the old list is in HOME/.config/sunshine/apps.json.backup)
+{
+    "env": {},
+    "apps": [
+        {
+            "name": "Desktop"
+        },
+        {
+            "name": "Mass Effect 1"
+        },
+        {
+            "name": "Mass Effect Legendary Edition",
+            "capture-apps": [
+                "wine"
+            ],
+            "prep-cmd": [
+                {
+                    "do": "",
+                    "undo": "REPO/examples/mass-effect-le/me-quit.sh"
+                }
+            ],
+            "detached": [
+                "REPO/examples/mass-effect-le/me-launch.sh"
+            ]
+        },
+        {
+            "name": "Mass Effect 2",
+            "capture-apps": [
+                "wine"
+            ],
+            "prep-cmd": [
+                {
+                    "do": "",
+                    "undo": "REPO/examples/mass-effect-le/me-quit.sh"
+                }
+            ],
+            "detached": [
+                "REPO/examples/mass-effect-le/me-launch.sh 2"
+            ]
+        },
+        {
+            "name": "Mass Effect 3",
+            "capture-apps": [
+                "wine"
+            ],
+            "prep-cmd": [
+                {
+                    "do": "",
+                    "undo": "REPO/examples/mass-effect-le/me-quit.sh"
+                }
+            ],
+            "detached": [
+                "REPO/examples/mass-effect-le/me-launch.sh 3"
+            ]
+        }
+    ]
+}
+{
+    "env": {},
+    "apps": [
+        {
+            "name": "Desktop"
+        },
+        {
+            "name": "Mass Effect 1"
+        }
+    ]
+}

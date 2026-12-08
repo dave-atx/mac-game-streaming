@@ -1,0 +1,35 @@
+arch -x86_64 /usr/bin/true
+softwareupdate --install-rosetta --agree-to-license
+curl https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.9.0/Libraries.tar.gz
+wine wineboot
+wineserver -w
+cp HOME/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0/Libraries/DXVK/x64/d3d11.dll HOME/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition/drive_c/windows/system32/
+cp HOME/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0/Libraries/DXVK/x32/d3d11.dll HOME/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition/drive_c/windows/syswow64/
+wine reg add HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides /v d3d11 /t REG_SZ /d native /f
+cp HOME/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0/Libraries/DXVK/x64/d3d10core.dll HOME/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition/drive_c/windows/system32/
+cp HOME/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0/Libraries/DXVK/x32/d3d10core.dll HOME/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition/drive_c/windows/syswow64/
+wine reg add HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides /v d3d10core /t REG_SZ /d native /f
+pgrep -qf steam\.exe
+wineserver -w
+exit 0
+...  installing Rosetta
+ok   gs command in HOME/.local/bin
+     HOME/.local/bin isn't on your PATH yet. To fix it for new Terminal windows:
+       echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+ok   config: created HOME/.config/mac-game-streaming/config.env
+...  downloading the engine (about 480 MB)
+ok   engine: HOME/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0/Libraries
+...  creating the bottle (a minute or two; windows may flash up)
+ok   bottle: HOME/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition
+ok   Steam's window set up to draw with DXVK
+
+Next: download Steam's Windows installer (SteamSetup.exe, from store.steampowered.com/about), then
+  gs run ~/Downloads/SteamSetup.exe
+--- Wine/lib
+./wine/x86_64-unix/wined3d.so: wine
+./wine/x86_64-windows/d3d11.dll: wine
+./wine/x86_64-windows/d3d12.dll: wine
+./wine/x86_64-windows/dxgi.dll: wine
+--- wine-originals
+REPO/scripts/gs
+17
