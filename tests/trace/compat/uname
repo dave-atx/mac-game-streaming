@@ -1,0 +1,7 @@
+#!/bin/sh
+# macOS stand-in for running the trace tests on Linux: install.sh checks "uname -m" for Apple silicon.
+if [ "${1:-}" = -m ]; then
+  echo arm64
+  exit 0
+fi
+exec /bin/uname "$@"

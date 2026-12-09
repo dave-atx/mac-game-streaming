@@ -1,0 +1,4 @@
+#!/bin/sh
+# macOS stand-in for running the trace tests on Linux: "shasum -a 256 FILE" (Perl's shasum, missing on slim images).
+if [ "${1:-}" = -a ] && [ "${2:-}" = 256 ]; then shift 2; fi
+exec sha256sum "$@"

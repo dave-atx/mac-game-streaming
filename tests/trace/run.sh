@@ -4,7 +4,13 @@
 #   tests/trace/run.sh            check
 #   tests/trace/run.sh --update   rewrite expected/ after an intended change (review the diff)
 set -u
+# Same sort order (find | sort, ls) on every machine.
+export LC_ALL=C
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# On Linux (CI), stand-ins for the macOS tools the scripts use: BSD sed -i '', ditto, shasum, and uname -m (arm64).
+COMPAT=""
+[ "$(uname)" = Darwin ] || COMPAT="$HERE/compat:"
+PATH="$COMPAT$PATH"
 REPO="$(cd "$HERE/../.." && pwd)"
 EX="$REPO/examples/mass-effect-le"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-trace.XXXXXX")"
@@ -46,7 +52,7 @@ run() {
   # shellcheck disable=SC2086 # VD is "index width height" on purpose
   set -- ${VD:+SUNSHINE_VIRTUAL_DISPLAY_INDEX=${VD%% *}} ${VD:+SUNSHINE_CLIENT_WIDTH=$(echo "$VD" | cut -d' ' -f2)} \
     ${VD:+SUNSHINE_CLIENT_HEIGHT=${VD##* }} /bin/sh "$script" "$@"
-  env -i HOME="$WORK/home" PATH="$HERE/shim:/usr/bin:/bin" TMPDIR="$WORK/tmp/" TRACE="$WORK/home/.trace" \
+  env -i HOME="$WORK/home" PATH="$HERE/shim:$COMPAT/usr/bin:/bin" TMPDIR="$WORK/tmp/" TRACE="$WORK/home/.trace" \
     GS_CONFIG="${GS_CONFIG_OVERRIDE:-$HERE/config.env}" FAKE_PROCS="$procs" PGREP_RC="$rc" \
     SKIP_LAUNCHER_TIMEOUT=0 OPENAL_SOFT_ZIP="${OPENAL_SOFT_ZIP:-}" FAKE_ENGINE="${FAKE_ENGINE:-}" \
     GS_ENGINE_SHA256="${GS_ENGINE_SHA256:-}" ROSETTA_RC="${ROSETTA_RC:-0}" GS_TEST_SECRET="${GS_TEST_SECRET:-}" \

@@ -9,25 +9,57 @@ permissions:
 
 jobs:
   check:
-    runs-on: macos-15
+    # Linux: macOS runners are scarce. The trace tests bring stand-ins for the few macOS tools the scripts use
+    # (tests/trace/compat).
+    runs-on: ubuntu-slim
+    env:
+      # Pinned to the versions used locally: their output changes between releases (the macOS runner's Homebrew
+      # installed shfmt 3.14.1, which formats differently from 3.15.0). Hashes are the release assets' digests.
+      SHELLCHECK_VERSION: v0.12.0
+      SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+      SHFMT_VERSION: v3.15.0
+      SHFMT_SHA256: f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          # The slim image may lack these; the trace tests need python3 in /usr/bin (they clear PATH).
+          missing=""
+          [ -x /usr/bin/python3 ] || missing="$missing python3"
+          command -v xz >/dev/null || missing="$missing xz-utils"
+          if [ -n "$missing" ]; then
+            sudo apt-get update -qq
+            # shellcheck disable=SC2086 # one package per word
+            sudo apt-get install -y -qq --no-install-recommends $missing
+          fi
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          curl -fsSL -o "$RUNNER_TEMP/shellcheck.tar.xz" \
+            "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.xz"
+          echo "$SHELLCHECK_SHA256  $RUNNER_TEMP/shellcheck.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$bin" --strip-components=1 "shellcheck-$SHELLCHECK_VERSION/shellcheck"
+          curl -fsSL -o "$bin/shfmt" \
+            "https://github.com/mvdan/sh/releases/download/$SHFMT_VERSION/shfmt_${SHFMT_VERSION}_linux_amd64"
+          echo "$SHFMT_SHA256  $bin/shfmt" | sha256sum -c -
+          chmod +x "$bin/shfmt"
+          echo "$bin" >>"$GITHUB_PATH"
 
       - name: Shellcheck
         run: |
-          command -v shellcheck >/dev/null || brew install shellcheck
-          shellcheck -x -S warning scripts/gs scripts/*.sh \
-            examples/mass-effect-le/*.sh examples/mass-effect-le/mac-app/*.sh tests/trace/run.sh tests/trace/shim/*
+          shellcheck --version | head -2
+          shellcheck -x -S warning scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh \
+            tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
 
       - name: Format
         run: |
-          command -v shfmt >/dev/null || brew install shfmt
-          shfmt -d scripts/gs scripts/*.sh examples/mass-effect-le/*.sh examples/mass-effect-le/mac-app/*.sh \
-            tests/trace/run.sh tests/trace/shim/*
+          shfmt --version
+          shfmt -d scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh \
+            tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
 
       - name: Lint examples
         run: |
-          python3 -m json.tool examples/mass-effect-le/apps.json >/dev/null
+          for f in examples/*/apps.json; do python3 -m json.tool "$f" >/dev/null; done
 
       - name: Trace tests
         run: tests/trace/run.sh

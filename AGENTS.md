@@ -70,8 +70,8 @@ what only they can do.
 Run before committing:
 
 ```sh
-shellcheck -x -S warning scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/*
-shfmt -d scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/*
+shellcheck -x -S warning scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
+shfmt -d scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
 tests/trace/run.sh
 ```
 
@@ -80,7 +80,9 @@ compares the commands they would run with `tests/trace/expected/`. After an inte
 `--update` and review the diff of `expected/` like code. Anything that needs a real game, display or Wine (a
 stream, Sunshine's virtual display) isn't covered; say so when reporting a change as tested.
 
-CI (`.github/workflows/ci.yml`) runs the same two steps on a macOS runner.
+CI (`.github/workflows/ci.yml`) runs the same checks on Linux (`ubuntu-slim`), with shellcheck and shfmt pinned to the
+versions used locally. On Linux, `run.sh` puts `tests/trace/compat/` on PATH: stand-ins for BSD `sed -i ''`, `ditto`,
+`shasum` and `uname -m`. A script that starts using another macOS-only tool needs a stand-in there too.
 
 The engine is the stock winecx-gptk runtime; the release and its hash are pinned in `README.md` and
 `config.env.example`. Nothing here rebuilds engine modules any more. Until runtime-v4.9.0 a pipeline rebuilt

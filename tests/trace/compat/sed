@@ -1,0 +1,8 @@
+#!/bin/sh
+# macOS stand-in for running the trace tests on Linux: BSD sed's "sed -i '' ..." (edit in place, no backup), which
+# GNU sed spells "sed -i ...". run.sh puts this folder on PATH only when not on macOS.
+if [ "${1:-}" = -i ] && [ "${2-x}" = "" ]; then
+  shift 2
+  exec /bin/sed -i "$@"
+fi
+exec /bin/sed "$@"

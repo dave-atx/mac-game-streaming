@@ -1,0 +1,7 @@
+#!/bin/sh
+# macOS stand-in for running the trace tests on Linux: "ditto SRC DEST" copies a file, or a folder's contents into
+# DEST (created if needed). Absolute paths: the trace stand-in for cp comes first on PATH.
+if [ -d "$1" ]; then
+  mkdir -p "$2" && exec /bin/cp -pR "$1/." "$2"
+fi
+mkdir -p "$(dirname "$2")" && exec /bin/cp -p "$1" "$2"

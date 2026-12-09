@@ -12,7 +12,7 @@ indent_style = space
 indent_size = 2
 switch_case_indent = true
 
-[{scripts/gs,tests/trace/shim/*}]
+[{scripts/gs,tests/trace/shim/*,tests/trace/compat/*}]
 indent_style = space
 indent_size = 2
 switch_case_indent = true
