@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Source of static/social-preview.png (1280x640, GitHub's social preview size). To re-render:
+     playwright-cli open file://$PWD/social/preview.html && playwright-cli resize 1280 640 &&
+     playwright-cli screenshot --filename=static/social-preview.png && playwright-cli close -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 640px; }
+  body {
+    background: #ffffff;
+    color: #1f2328;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+    padding: 64px 72px;
+    display: flex;
+    flex-direction: column;
+  }
+  .repo { display: flex; align-items: center; gap: 16px; font-size: 30px; color: #59636e; }
+  .repo svg { width: 52px; height: 52px; }
+  .repo b { color: #1f2328; font-weight: 600; }
+  h1 { margin-top: 56px; font-size: 62px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; }
+  p { margin-top: 20px; font-size: 28px; line-height: 1.4; color: #59636e; max-width: 1060px; }
+  .chain { margin-top: auto; display: flex; align-items: stretch; gap: 14px; }
+  .step { flex: 1; border: 1px solid #d1d9e0; border-radius: 8px; padding: 16px 18px; background: #f6f8fa; }
+  .step b { display: block; font: 600 22px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .step span { display: block; margin-top: 6px; font-size: 19px; color: #59636e; }
+  .arrow { align-self: center; color: #818b98; font-size: 26px; }
+</style>
+</head>
+<body>
+  <div class="repo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mac game streaming">
+  
+  <style>
+    .body { fill: #0969da; }
+    .wave { fill: none; stroke: #0969da; stroke-width: 4; stroke-linecap: round; }
+    @media (prefers-color-scheme: dark) {
+      .body { fill: #4493f8; }
+      .wave { stroke: #4493f8; }
+    }
+  </style>
+  <defs>
+    <!-- The d-pad and buttons are cut out of the controller, so the page shows through in light and dark mode. -->
+    <mask id="cut">
+      <rect width="64" height="64" fill="#fff"/>
+      <rect x="15" y="30" width="6" height="16" rx="1.5" fill="#000"/>
+      <rect x="10" y="35" width="16" height="6" rx="1.5" fill="#000"/>
+      <circle cx="45" cy="34" r="3.5" fill="#000"/>
+      <circle cx="51" cy="40" r="3.5" fill="#000"/>
+      <circle cx="39" cy="40" r="3.5" fill="#000"/>
+      <circle cx="45" cy="46" r="3.5" fill="#000"/>
+    </mask>
+  </defs>
+  <!-- A controller under two arcs: play it, and stream it. -->
+  <path class="wave" d="M22 13 a14 14 0 0 1 20 0"/>
+  <path class="wave" d="M27 19 a7 7 0 0 1 10 0"/>
+  <path class="body" mask="url(#cut)" d="M19 25 h26 c8 0 13 5 15 13 l3.5 14 c1.5 6 -2 10 -7 10 c-3.5 0 -6 -2 -8 -5 l-3 -4 h-27 l-3 4 c-2 3 -4.5 5 -8 5 c-5 0 -8.5 -4 -7 -10 l3.5 -14 c2 -8 7 -13 15 -13 z"/>
+</svg><span>dave-atx / <b>mac-game-streaming</b></span></div>
+  <h1>Windows Steam games on a Mac, for free</h1>
+  <p>Scripts and a guide for running Windows Steam on Apple silicon, and optionally streaming the game to an Apple TV or iPad.</p>
+  <div class="chain">
+    <div class="step"><b>Steam</b><span>your Windows games</span></div>
+    <div class="arrow">&rarr;</div>
+    <div class="step"><b>winecx-gptk</b><span>Wine, DXMT, D3DMetal</span></div>
+    <div class="arrow">&rarr;</div>
+    <div class="step"><b>Sunshine</b><span>on a virtual display</span></div>
+    <div class="arrow">&rarr;</div>
+    <div class="step"><b>Moonlight</b><span>Apple TV or iPad</span></div>
+  </div>
+</body>
+</html>

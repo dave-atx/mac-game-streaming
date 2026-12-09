@@ -33,6 +33,8 @@ what only they can do.
 - The virtual display lives in the Sunshine fork (an app's `"display": "virtual-move"`,
   dave-atx/sunshine-macos-gamepads 2026.12.7+), not here. Scripts find it through Sunshine's
   `SUNSHINE_VIRTUAL_DISPLAY_INDEX` / `SUNSHINE_CLIENT_WIDTH` / `HEIGHT`.
+- `site/`: the GitHub Pages site (Hugo + the OINK theme, `.github/workflows/site.yml`). Its guide pages are
+  generated from `README.md` by `site/readme-to-content.py`, so edit the README, not `site/content/docs/`.
 - **No hard-coded paths.** Every script sets `GS_HOME` (the repo root, via `realpath "$0"`) and sources
   `scripts/wine-env.sh`, which reads `~/.config/mac-game-streaming/config.env` (or `$GS_CONFIG`). A new setting is
   optional with a default, or goes in `config.env.example` with a comment.

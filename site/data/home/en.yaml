@@ -1,0 +1,38 @@
+sections: [hero, command-box, cards]
+
+hero:
+  align: center
+  eyebrow: Free and open source, or free from Apple
+  title_lines:
+    - words: [{ text: Windows Steam games }]
+    - words: [{ text: "on a Mac, for free." }]
+  lead: A current free Wine engine for Steam and your games, a Mac app per game, and optional streaming to an Apple TV or iPad at up to 4K60.
+  actions:
+    - { label: Get started, url: docs/guide/overview/, icon: fa-solid fa-arrow-right, style: primary }
+    - { label: GitHub, url: "https://github.com/dave-atx/mac-game-streaming", icon: fa-brands fa-github, style: ghost }
+
+command-box:
+  eyebrow: Or let an agent do it
+  title: Paste this into your AI coding agent
+  code: Clone dave-atx/mac-game-streaming and help me set it up.
+  lang: text
+  note: "Claude Code, Codex, or any agent that can run Terminal commands. It asks which games you want and whether you want to stream or use a controller, and stops for the parts only you can do, like allowing permissions and signing in to Steam. Prefer to do it yourself? [Follow the guide](docs/guide/overview/)."
+
+cards:
+  eyebrow: What it covers
+  title: Play on the Mac, or on the TV
+  columns: 3
+  items:
+    - title: Play on the Mac
+      desc: Windows Steam and your games on the winecx-gptk engine, with a Mac app per game for the Dock and Spotlight.
+      icon: fa-solid fa-laptop
+      url: docs/guide/steam-on-the-mac/
+    - title: Stream to the TV
+      desc: Sunshine and Moonlight on an Apple TV or iPad, on a display made just for the stream.
+      icon: fa-solid fa-tv
+      url: docs/guide/streaming/
+    - title: Use a controller
+      desc: An Xbox controller paired to the Mac, or to the Apple TV or iPad, rumble included.
+      icon: fa-solid fa-gamepad
+      url: docs/guide/controller/
+

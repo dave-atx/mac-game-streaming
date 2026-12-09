@@ -1,0 +1,42 @@
+/* Tighter landing page: the theme's spacing leaves the agent prompt and the cards below the fold on a laptop. */
+.td-landing-hero {
+  min-height: 0;
+}
+.td-default main .td-landing-hero {
+  padding: 20px 0 28px;
+}
+.td-landing-section {
+  padding: clamp(28px, 3.5vw, 44px) 0;
+}
+.td-landing-section__head {
+  margin-bottom: clamp(18px, 2.5vw, 28px);
+}
+.td-landing-section__head--compact {
+  margin-bottom: 16px;
+}
+.td-landing-hero__title {
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  margin-bottom: 16px;
+}
+/* Wrap the agent prompt on phones instead of hiding most of it behind a sideways scroll. */
+.td-landing-command-box pre {
+  white-space: pre-wrap;
+}
+.td-landing-command-box__note {
+  margin: 10px 0 0;
+}
+.td-landing-card {
+  padding: 20px 22px;
+}
+.td-landing-card__media {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+}
+.td-landing-card-link {
+  padding-top: 10px;
+}
+.td-landing-section__head h2,
+.td-landing-section__head .h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+}
