@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="{{ site.Language.Locale }}">
+<script>document.documentElement.className = "js";</script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{ site.Title }}</title>
+<meta name="description" content="{{ .Description }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ site.Title }}">
+<meta property="og:description" content="{{ .Description }}">
+<meta property="og:url" content="{{ .Permalink }}">
+{{- with site.Params.image }}
+<meta property="og:image" content="{{ . | absURL }}">
+<meta name="twitter:card" content="summary_large_image">
+{{- end }}
+{{- with resources.Get "icons/logo.svg" }}
+<link rel="icon" href="{{ .RelPermalink }}" type="image/svg+xml">
+{{- end }}
+{{- with resources.Get "css/site.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
+{{- end }}
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#top">{{ with resources.Get "icons/logo.svg" }}<img src="{{ .RelPermalink }}" alt="" width="28" height="28">{{ end }}{{ site.Title }}</a>
+  <a href="{{ site.Params.github }}">GitHub</a>
+</header>
+<div class="layout">
+  <nav class="toc" aria-label="Contents">
+    <details id="toc">
+      <summary>Contents</summary>
+      {{ .TableOfContents }}
+      <p class="fold-all"><button type="button" data-fold="open">Open all</button> · <button type="button" data-fold="close">Close all</button></p>
+    </details>
+  </nav>
+  <main id="top">
+    <h1>{{ site.Title }}</h1>
+    <p class="lead">{{ .Description }}</p>
+    {{ .Content }}
+  </main>
+</div>
+<footer>
+  <a href="{{ site.Params.github }}">Source on GitHub</a> · MIT license · This page is the repo's README.
+</footer>
+{{- with resources.Get "js/site.js" | minify | fingerprint }}
+<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+{{- end }}
+</body>
+</html>

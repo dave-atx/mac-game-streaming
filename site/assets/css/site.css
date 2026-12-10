@@ -1,42 +1,325 @@
-/* Tighter landing page: the theme's spacing leaves the agent prompt and the cards below the fold on a laptop. */
-.td-landing-hero {
-  min-height: 0;
+/* One page, read on a Mac, iPad or iPhone: Apple's system fonts, and colors that follow light and dark mode. */
+:root {
+  --sans: ui-sans-serif, -apple-system, system-ui, sans-serif;
+  --serif: ui-serif, "New York", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --bg: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6e6e73;
+  --line: #d2d2d7;
+  --soft: #f5f5f7;
+  --accent: #0066cc;
+  --top: 3.25rem;
+  color-scheme: light dark;
 }
-.td-default main .td-landing-hero {
-  padding: 20px 0 28px;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161617;
+    --text: #f5f5f7;
+    --muted: #a1a1a6;
+    --line: #3a3a3c;
+    --soft: #232325;
+    --accent: #2997ff;
+  }
 }
-.td-landing-section {
-  padding: clamp(28px, 3.5vw, 44px) 0;
+
+* {
+  box-sizing: border-box;
 }
-.td-landing-section__head {
-  margin-bottom: clamp(18px, 2.5vw, 28px);
+html {
+  -webkit-text-size-adjust: 100%;
 }
-.td-landing-section__head--compact {
-  margin-bottom: 16px;
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.55 var(--sans);
 }
-.td-landing-hero__title {
-  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
-  margin-bottom: 16px;
+a {
+  color: var(--accent);
+  text-decoration: none;
 }
-/* Wrap the agent prompt on phones instead of hiding most of it behind a sideways scroll. */
-.td-landing-command-box pre {
-  white-space: pre-wrap;
+a:hover {
+  text-decoration: underline;
 }
-.td-landing-command-box__note {
-  margin: 10px 0 0;
+
+/* Header bar */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--top);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.25rem;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.94rem;
 }
-.td-landing-card {
-  padding: 20px 22px;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+  font-weight: 600;
 }
-.td-landing-card__media {
-  width: 40px;
-  height: 40px;
-  margin-bottom: 12px;
+.brand:hover {
+  text-decoration: none;
 }
-.td-landing-card-link {
-  padding-top: 10px;
+
+/* Contents, and the page beside it */
+.layout {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
 }
-.td-landing-section__head h2,
-.td-landing-section__head .h2 {
-  font-size: clamp(1.5rem, 2.6vw, 2rem);
+main {
+  max-width: 46rem;
+  padding-bottom: 4rem;
+}
+.toc {
+  position: sticky;
+  top: var(--top);
+  z-index: 1;
+  margin: 0 -1.25rem;
+  padding: 0 1.25rem;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.94rem;
+}
+.toc > details > summary {
+  padding: 0.6rem 0;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.toc details[open] {
+  max-height: calc(100vh - var(--top));
+  max-height: calc(100dvh - var(--top));
+  overflow-y: auto;
+  padding-bottom: 0.75rem;
+}
+.toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toc ul ul {
+  padding-left: 0.9rem;
+  font-size: 0.9rem;
+}
+.toc a {
+  display: block;
+  padding: 0.2rem 0 0.2rem 0.6rem;
+  border-left: 2px solid transparent;
+  color: var(--muted);
+}
+.toc a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.toc a[aria-current] {
+  border-left-color: var(--accent);
+  color: var(--text);
+}
+.toc code {
+  font-size: 0.9em;
+}
+.fold-all {
+  margin: 0.75rem 0 0 0.6rem;
+  color: var(--muted);
+}
+.fold-all button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (min-width: 64rem) {
+  h2,
+  h3 {
+    scroll-margin-top: calc(var(--top) + 2rem);
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 3.5rem;
+  }
+  .toc {
+    align-self: start;
+    margin: 0;
+    padding: 2rem 0 0;
+    border: 0;
+    background: none;
+  }
+  .toc > details > summary {
+    display: none;
+  }
+  /* In the sidebar, only the part being read lists its steps (site.js marks it); the phone menu lists them all. */
+  .js .toc li:not(.here) > ul {
+    display: none;
+  }
+  .toc details[open] {
+    max-height: calc(100vh - var(--top) - 2rem);
+  }
+}
+
+/* The guide */
+h1,
+h2,
+h3 {
+  /* Room for the header and, on a phone, the Contents bar under it. */
+  scroll-margin-top: calc(var(--top) + 4.5rem);
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.2;
+}
+h1 {
+  margin: 2rem 0 0.5rem;
+  font-size: clamp(1.9rem, 6vw, 2.4rem);
+}
+.lead {
+  margin: 0 0 2rem;
+  color: var(--muted);
+  font-size: 1.15rem;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(1.3rem, 4.5vw, 1.6rem);
+}
+h3 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.2rem;
+}
+p,
+ul,
+ol,
+table,
+pre {
+  margin: 0 0 1rem;
+}
+li {
+  margin: 0.25rem 0;
+}
+li > p,
+li > pre {
+  margin: 0.5rem 0;
+}
+
+/* Folded sections: the heading is the toggle. */
+main details.h2 {
+  margin: 2.5rem 0 0;
+  border-top: 1px solid var(--line);
+}
+main details.h3 h3 {
+  margin: 0;
+}
+main details.h3 {
+  margin: 1.5rem 0 0;
+}
+main summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 1.25rem 0 1rem;
+  list-style: none;
+  cursor: pointer;
+}
+main details.h3 > summary {
+  padding: 0.5rem 0;
+}
+main summary::-webkit-details-marker {
+  display: none;
+}
+main summary::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.2rem) rotate(-45deg);
+  transition: transform 0.15s;
+}
+main details[open] > summary::before {
+  transform: translateY(-0.35rem) rotate(45deg);
+}
+@media (hover: hover) {
+  main summary:hover h2,
+  main summary:hover h3 {
+    color: var(--accent);
+  }
+}
+
+/* Code, with room for the copy button */
+code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--soft);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+pre {
+  position: relative;
+  overflow-x: auto;
+  padding: 0.85rem 4.5rem 0.85rem 1rem;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  line-height: 1.45;
+}
+pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.84rem;
+}
+.copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--muted);
+  font: 0.78rem var(--sans);
+  cursor: pointer;
+}
+.copy:hover {
+  color: var(--text);
+}
+
+/* Tables scroll sideways on a phone rather than squeezing. */
+table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+th,
+td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  font-weight: 600;
+}
+td code {
+  white-space: nowrap;
+}
+
+footer {
+  padding: 2rem 1.25rem 3rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
 }

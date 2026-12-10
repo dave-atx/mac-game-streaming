@@ -4,5 +4,4 @@
 /.hugo_build.lock
 .DS_Store
 # Generated from ../README.md by readme-to-content.py.
-/content/docs/guide/
-/content/docs/reference/
+/content/
