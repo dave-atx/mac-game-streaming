@@ -163,7 +163,8 @@ fi
 # d3d11 / dxgi override breaks either Steam or the games.
 for dll in d3d11 d3d10core; do
   cp "$GS_RUNTIME/DXVK/x64/$dll.dll" "$WINEPREFIX/drive_c/windows/system32/"
-  cp "$GS_RUNTIME/DXVK/x32/$dll.dll" "$WINEPREFIX/drive_c/windows/syswow64/"
+  # The experimental arm64 engine (arm64/) runs no 32-bit programs and ships no 32-bit DXVK.
+  [ ! -d "$GS_RUNTIME/DXVK/x32" ] || cp "$GS_RUNTIME/DXVK/x32/$dll.dll" "$WINEPREFIX/drive_c/windows/syswow64/"
   gs_clean_env wine reg add 'HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides' /v $dll /t REG_SZ \
     /d native /f >>"$LOG" 2>&1 || die "setting up Steam's window failed; see $LOG"
 done

@@ -3,6 +3,7 @@
 #   Wine/          from build-wine.sh, with FEX, DXMT's winemetal and the dylibs Wine dlopens
 #   DXMT/x64/      DXMT's ARM64X d3d11 / dxgi / d3d10core, which x86_64 games load as ARM64EC. Named x64
 #                  because that's the folder gs d3d and the examples copy from.
+#   DXVK/x64/      Gcenx's x86_64 DXVK for Steam's web helper, as in winecx-gptk. No x32: nothing 32-bit runs.
 #
 # Usage: arm64/package.sh WINE_OUT FEX_OUT LIBRARIES
 set -eu
@@ -46,6 +47,17 @@ for dll in d3d11 dxgi d3d10core; do
     exit 1
   fi
 done
+
+echo "== DXVK $DXVK_VERSION"
+tarball="$ARM64_WORK/src/dxvk-macOS-async-$DXVK_VERSION.tar.gz"
+fetch "https://github.com/Gcenx/DXVK-macOS/releases/download/$DXVK_VERSION/dxvk-macOS-async-$DXVK_VERSION.tar.gz" \
+  "$DXVK_SHA256" "$tarball"
+x="$ARM64_WORK/build/dxvk-$DXVK_VERSION"
+rm -rf "$x"
+mkdir -p "$x" "$OUT/DXVK/x64"
+tar -xzf "$tarball" -C "$x"
+cp "$x/dxvk-macOS-async-$DXVK_VERSION"/x64/*.dll "$OUT/DXVK/x64/"
+cp "$x/dxvk-macOS-async-$DXVK_VERSION/dxvk.conf" "$OUT/DXVK/"
 
 echo "== dylibs"
 # Wine dlopens these by leaf name. Copy each with the Homebrew libraries it links, point their links
@@ -92,6 +104,7 @@ cat >"$OUT/VERSION" <<EOF
 winecx $WINECX_COMMIT + arm64/patches/wine
 FEX $FEX_TAG + arm64/patches/fex
 DXMT $DXMT_VERSION
+DXVK $DXVK_VERSION
 SDL2 $SDL2_VERSION
 EOF
 du -sh "$OUT"

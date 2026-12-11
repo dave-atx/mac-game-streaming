@@ -31,6 +31,22 @@ Without it, Wine's loader starts and then can't run any Windows program.
 
 3. After unpacking a runtime, sign its loader: `arm64/sign.sh /path/to/Libraries`.
 
+## A second bottle
+
+The arm64 engine gets its own config, engine folder and bottle, next to the Rosetta ones, so the two can be
+compared on the same game. Every script takes the config from `GS_CONFIG`.
+
+1. Copy `config.env` to `arm64.env` in the same folder, and change `GS_RUNTIME` and `WINEPREFIX` to a new
+   engine folder (ending in `/Libraries`) and a new bottle. Add `GS_ARM64_PROFILE`.
+2. Install the newest build of the engine and sign it:
+   `GS_CONFIG=~/.config/mac-game-streaming/arm64.env arm64/install-runtime.sh`
+3. Make the bottle and install Steam, as in part 1 of the guide, with the same `GS_CONFIG` in front:
+   `scripts/install.sh`, then `gs steam`. Sign in, then quit Steam.
+4. Clone the game from the Rosetta bottle instead of downloading it. An APFS clone takes no space until a
+   file changes, and each bottle gets its own folder for its own DXMT:
+   `GS_CONFIG=... arm64/clone-steam-game.sh "/path/to/the/Rosetta/bottle" 1328670`
+5. Set the game up as usual (`examples/mass-effect-le/setup-d3d.sh` and the rest), with `GS_CONFIG` in front.
+
 ## Building
 
 GitHub's `arm64 runtime` workflow builds `Libraries.tar.gz` on a macOS runner. To build here (about
