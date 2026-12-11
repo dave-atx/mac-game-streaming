@@ -64,9 +64,22 @@ cat >"$tmp/entitlements.plist" <<EOF
 </plist>
 EOF
 
-# The bundle ID has to be the profile's; Wine's own is CrossOver's.
+# The bundle ID has to be the profile's; Wine's own is CrossOver's. And CrossOver's plist names the executable
+# wineloader while Wine's build calls it wine: with the name wrong, codesign signs the bundle as having no
+# executable, and the loader runs without the entitlement.
+exe=$(ls "$app/Contents/MacOS")
+[ "$(echo "$exe" | wc -l)" -eq 1 ] || {
+  echo "expected one executable in $app/Contents/MacOS" >&2
+  exit 1
+}
 plutil -replace CFBundleIdentifier -string "${app_id#*.}" "$app/Contents/Info.plist"
+plutil -replace CFBundleExecutable -string "$exe" "$app/Contents/Info.plist"
 cp "$GS_ARM64_PROFILE" "$app/Contents/embedded.provisionprofile"
 codesign -f -s "$identity" --entitlements "$tmp/entitlements.plist" "$app"
 codesign --verify --strict "$app"
+# The executable itself must carry the entitlement; check, rather than trust the bundle.
+codesign -d --entitlements - "$app/Contents/MacOS/$exe" 2>&1 | grep -q cross-architecture-support || {
+  echo "the loader came out without the entitlement" >&2
+  exit 1
+}
 echo "signed $(basename "$app") as ${app_id#*.}, profile expires $expires"

@@ -86,6 +86,11 @@ for f in "$LIB"/*.dylib; do
   done
   install_name_tool -add_rpath @loader_path "$f" 2>/dev/null || true
 done
+# A leaf-name dlopen searches the calling module's rpaths, and Wine's build gives its unix modules only their
+# own folder; Wine/lib is two up, as in winecx-gptk's runtime.
+for f in "$UNIX"/*.so; do
+  otool -l "$f" | grep -q 'path @loader_path/\.\./\.\./ ' || install_name_tool -add_rpath @loader_path/../../ "$f"
+done
 # Nothing may still point into Homebrew, which the Mac running this may not have.
 for f in "$LIB"/*.dylib "$UNIX"/*.so; do
   if otool -L "$f" | awk 'NR > 1 { print $1 }' | grep -q "^$BREW/"; then
