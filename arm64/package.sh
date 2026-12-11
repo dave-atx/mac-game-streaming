@@ -1,6 +1,6 @@
 #!/bin/sh
 # Assembles an arm64 runtime laid out like winecx-gptk's Libraries folder, so GS_RUNTIME can point at it:
-#   Wine/          from build-wine.sh, with FEX, DXMT's winemetal and the dylibs Wine dlopens
+#   Wine/          from build-wine.sh, with FEX, DXMT's winemetal, Wine Mono and the dylibs Wine dlopens
 #   DXMT/x64/      DXMT's ARM64X d3d11 / dxgi / d3d10core, which x86_64 games load as ARM64EC. Named x64
 #                  because that's the folder gs d3d and the examples copy from.
 #   DXVK/x64/      Gcenx's x86_64 DXVK for Steam's web helper, as in winecx-gptk. No x32: nothing 32-bit runs.
@@ -59,6 +59,13 @@ tar -xzf "$tarball" -C "$x"
 cp "$x/dxvk-macOS-async-$DXVK_VERSION"/x64/*.dll "$OUT/DXVK/x64/"
 cp "$x/dxvk-macOS-async-$DXVK_VERSION/dxvk.conf" "$OUT/DXVK/"
 
+echo "== Wine Mono $MONO_VERSION"
+tarball="$ARM64_WORK/src/wine-mono-$MONO_VERSION-arm64.tar.xz"
+fetch "https://github.com/wine-mono/wine-mono/releases/download/wine-mono-$MONO_VERSION/wine-mono-$MONO_VERSION-arm64.tar.xz" \
+  "$MONO_SHA256" "$tarball"
+mkdir -p "$OUT/Wine/share/wine/mono"
+tar -xJf "$tarball" -C "$OUT/Wine/share/wine/mono"
+
 echo "== dylibs"
 # Wine dlopens these by leaf name. Copy each with the Homebrew libraries it links, point their links
 # at @rpath, and let the unix modules' @loader_path/../../ rpath find them in Wine/lib.
@@ -110,6 +117,7 @@ winecx $WINECX_COMMIT + arm64/patches/wine
 FEX $FEX_TAG + arm64/patches/fex
 DXMT $DXMT_VERSION
 DXVK $DXVK_VERSION
+Wine Mono $MONO_VERSION
 SDL2 $SDL2_VERSION
 EOF
 du -sh "$OUT"
