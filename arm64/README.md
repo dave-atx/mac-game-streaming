@@ -40,12 +40,12 @@ compared on the same game. Every script takes the config from `GS_CONFIG`.
    engine folder (ending in `/Libraries`) and a new bottle. Add `GS_ARM64_PROFILE`.
 2. Install the newest build of the engine and sign it:
    `GS_CONFIG=~/.config/mac-game-streaming/arm64.env arm64/install-runtime.sh`
-3. Make the bottle and install Steam, as in part 1 of the guide, with the same `GS_CONFIG` in front:
-   `scripts/install.sh`, then `gs steam`. Sign in, then quit Steam.
-4. Clone the game from the Rosetta bottle instead of downloading it. An APFS clone takes no space until a
-   file changes, and each bottle gets its own folder for its own DXMT:
-   `GS_CONFIG=... arm64/clone-steam-game.sh "/path/to/the/Rosetta/bottle" 1328670`
-5. Set the game up as usual (`examples/mass-effect-le/setup-d3d.sh` and the rest), with `GS_CONFIG` in front.
+3. Clone the Rosetta bottle (`arm64/clone-bottle.sh` says why a fresh one won't do yet). An APFS clone takes
+   no space until a file changes, and brings Steam, the game and the EA app, signed in:
+   `GS_CONFIG=... arm64/clone-bottle.sh "/path/to/the/Rosetta/bottle"`
+4. With the same `GS_CONFIG` in front: `gs run wineboot -u` to refresh Wine's own files for this engine,
+   then `scripts/install.sh` and the game's setup (`examples/mass-effect-le/setup-d3d.sh` and the rest), which
+   put this engine's DXVK and DXMT in place of the Rosetta engine's.
 
 ## Building
 
