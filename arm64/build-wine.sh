@@ -7,13 +7,29 @@
 #
 # Needs Homebrew's bison, pkgconf, freetype, gnutls and molten-vk.
 #
-# Usage: arm64/build-wine.sh OUT
+# Usage: arm64/build-wine.sh OUT   (ARM64_CONFIGURE_ONLY=1 stops after configure)
 set -eu
 OUT=${1:?usage: build-wine.sh OUT}
 . "$(dirname "$(realpath "$0")")/toolchain.sh"
 mkdir -p "$OUT"
 OUT=$(realpath "$OUT")
 BREW=$(brew --prefix)
+
+echo "== SDL2 $SDL2_VERSION"
+SDL2="$ARM64_WORK/build/sdl2"
+if [ ! -f "$SDL2/lib/libSDL2-2.0.0.dylib" ]; then
+  fetch "https://www.libsdl.org/release/SDL2-$SDL2_VERSION.tar.gz" "$SDL2_SHA256" \
+    "$ARM64_WORK/src/SDL2-$SDL2_VERSION.tar.gz"
+  rm -rf "$ARM64_WORK/src/SDL2-$SDL2_VERSION" "$ARM64_WORK/build/sdl2-build"
+  tar -xzf "$ARM64_WORK/src/SDL2-$SDL2_VERSION.tar.gz" -C "$ARM64_WORK/src"
+  cmake -S "$ARM64_WORK/src/SDL2-$SDL2_VERSION" -B "$ARM64_WORK/build/sdl2-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$SDL2" -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET="$ARM64_MACOS_MIN" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST=OFF >/dev/null
+  cmake --build "$ARM64_WORK/build/sdl2-build"
+  cmake --install "$ARM64_WORK/build/sdl2-build" >/dev/null
+fi
+
+# Set after SDL2, whose CMake reads CC and can't take a launcher in it.
 # Xcode's compilers for the unix side: llvm-mingw's clang is first on PATH and targets Windows. Called by
 # path, they need SDKROOT to find the SDK, which /usr/bin's shims would otherwise supply.
 SDKROOT=$(xcrun --show-sdk-path)
@@ -33,20 +49,6 @@ if command -v ccache >/dev/null; then
   ccache -z >/dev/null
 fi
 export SDKROOT CC CXX aarch64_CC arm64ec_CC
-
-echo "== SDL2 $SDL2_VERSION"
-SDL2="$ARM64_WORK/build/sdl2"
-if [ ! -f "$SDL2/lib/libSDL2-2.0.0.dylib" ]; then
-  fetch "https://www.libsdl.org/release/SDL2-$SDL2_VERSION.tar.gz" "$SDL2_SHA256" \
-    "$ARM64_WORK/src/SDL2-$SDL2_VERSION.tar.gz"
-  rm -rf "$ARM64_WORK/src/SDL2-$SDL2_VERSION" "$ARM64_WORK/build/sdl2-build"
-  tar -xzf "$ARM64_WORK/src/SDL2-$SDL2_VERSION.tar.gz" -C "$ARM64_WORK/src"
-  cmake -S "$ARM64_WORK/src/SDL2-$SDL2_VERSION" -B "$ARM64_WORK/build/sdl2-build" -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$SDL2" -DCMAKE_OSX_ARCHITECTURES=arm64 \
-    -DCMAKE_OSX_DEPLOYMENT_TARGET="$ARM64_MACOS_MIN" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST=OFF >/dev/null
-  cmake --build "$ARM64_WORK/build/sdl2-build"
-  cmake --install "$ARM64_WORK/build/sdl2-build" >/dev/null
-fi
 
 echo "== Wine sources"
 SRC="$ARM64_WORK/src/winecx"
@@ -92,6 +94,9 @@ for want in SONAME_LIBFREETYPE SONAME_LIBGNUTLS SONAME_LIBMOLTENVK SONAME_LIBSDL
     exit 1
   }
 done
+
+# A quick check of a configure change, without the hour of make.
+[ -z "${ARM64_CONFIGURE_ONLY:-}" ] || exit 0
 
 echo "== make"
 ncpu=$(sysctl -n hw.logicalcpu)
