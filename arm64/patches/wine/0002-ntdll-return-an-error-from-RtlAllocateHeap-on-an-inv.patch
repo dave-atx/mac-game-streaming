@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: millia ampora <198710911+dappermint@users.noreply.github.com>
+Date: Wed, 26 Aug 2026 08:57:59 +0400
+Subject: [PATCH] ntdll: return an error from RtlAllocateHeap on an invalid
+ handle.
+
+unsafe_heap_from_handle already logs the bad handle and returns NULL, and
+the next line reads heap->bins from it, so a caller that passes a NULL heap
+takes a page fault instead of the NULL that Windows returns.
+
+(cherry picked from commit be2bb036dcfd559afbb2a83ace5c73ecb8d7a12e)
+(cherry picked from commit 67167eb255846d23b75b0c51713d9c07a22775b8)
+---
+ dlls/ntdll/heap.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/dlls/ntdll/heap.c b/dlls/ntdll/heap.c
+index be23f404ba..93932cd028 100644
+--- a/dlls/ntdll/heap.c
++++ b/dlls/ntdll/heap.c
+@@ -2048,7 +2048,8 @@ void *WINAPI DECLSPEC_HOTPATCH RtlAllocateHeap( HANDLE handle, ULONG flags, SIZE
+     NTSTATUS status;
+ 
+     heap = unsafe_heap_from_handle( handle, flags, &heap_flags );
+-    if ((block_size = heap_get_block_size( heap, heap_flags, size )) == ~0U)
++    if (!heap) status = STATUS_INVALID_HANDLE;
++    else if ((block_size = heap_get_block_size( heap, heap_flags, size )) == ~0U)
+         status = STATUS_NO_MEMORY;
+     else if (block_size >= HEAP_MIN_LARGE_BLOCK_SIZE)
+         status = heap_allocate_large( heap, heap_flags, block_size, size, &ptr );
+-- 
+2.54.0 (Apple Git-157)
+

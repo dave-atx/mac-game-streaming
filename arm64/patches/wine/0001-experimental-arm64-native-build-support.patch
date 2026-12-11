@@ -1,0 +1,91 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: millia ampora <198710911+dappermint@users.noreply.github.com>
+Date: Wed, 26 Aug 2026 05:38:46 +0400
+Subject: [PATCH] experimental: arm64-native build support
+
+builds the crossover tree for arm64ec + aarch64 with a native arm64 unix
+half. four arch guards for CW hacks that were only ever compiled x86_64:
+the %gs lasterror mirror (arm64ec defines __x86_64__ for source compat, so
+the guards exclude __arm64ec__), and three d3dmetal touch points in winemac
+that reference a class and symbols the d3dmetal objc files gate to x86_64.
+
+configure gains an aarch64 wineloader case: arm64 rejects a custom pagezero
+and its default alignment is already 16K, so it keeps only the info plist.
+
+the loader runs and prints its version. it cannot host a windows process
+yet: wine needs the low 4GB (KUSER_SHARED_DATA at 0x7ffe0000 and the whole
+emulated low address space) which the mandatory 4GB hard pagezero reserves.
+freeing it needs a soft pagezero, gated in xnu behind the apple-issued
+cross-architecture-support entitlement that ad-hoc signing cannot grant.
+
+(cherry picked from commit 40ce8f46027480bb446b6c3941a54fe5a8a2dec7)
+(cherry picked from commit 236d597f891fe5cbe40efd4047af0a587d2714bb)
+---
+ dlls/ntdll/error.c              | 2 +-
+ dlls/winemac.drv/cocoa_window.m | 4 ++++
+ dlls/winemac.drv/event.c        | 4 +++-
+ include/winbase.h               | 2 +-
+ 4 files changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/dlls/ntdll/error.c b/dlls/ntdll/error.c
+index cb0ea483af..045b40eacc 100644
+--- a/dlls/ntdll/error.c
++++ b/dlls/ntdll/error.c
+@@ -31,7 +31,7 @@
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(ntdll);
+ 
+-#ifdef __x86_64__
++#if defined(__x86_64__) && !defined(__arm64ec__)
+ /* Mono's jit compiles Marshal.GetLastWin32Error() to a bare `mov reg,%gs:0x68`
+  * instead of a call, so the last error has to be readable straight off %gs.
+  * That is free on hosts where %gs is the TEB, but macOS keeps its own thread
+diff --git a/dlls/winemac.drv/cocoa_window.m b/dlls/winemac.drv/cocoa_window.m
+index d9049b28b7..d807302b2f 100644
+--- a/dlls/winemac.drv/cocoa_window.m
++++ b/dlls/winemac.drv/cocoa_window.m
+@@ -859,7 +859,11 @@ - (void) setRetinaMode:(BOOL)mode
+ 
+     - (CALayer*) makeBackingLayer
+     {
++#if defined(__x86_64__)
+         CAMetalLayer *layer = [WineMetalLayer layer];   /* CW HACK 22435 */
++#else
++        CAMetalLayer *layer = [CAMetalLayer layer];     /* no d3dmetal off x86_64 */
++#endif
+         layer.device = _device;
+         layer.framebufferOnly = YES;
+         layer.magnificationFilter = kCAFilterNearest;
+diff --git a/dlls/winemac.drv/event.c b/dlls/winemac.drv/event.c
+index db4daa281c..61157e404e 100644
+--- a/dlls/winemac.drv/event.c
++++ b/dlls/winemac.drv/event.c
+@@ -314,9 +314,11 @@ void macdrv_handle_event(const macdrv_event *event)
+     case APP_QUIT_REQUESTED:
+         macdrv_app_quit_requested(event);
+         break;
+-    case CLIENT_SURFACE_PRESENTED:    /* CW HACK 22435 */
++#if defined(__x86_64__)
++    case CLIENT_SURFACE_PRESENTED:    /* CW HACK 22435, d3dmetal is x86_64-only */
+ 	macdrv_client_surface_presented(event);
+ 	break;
++#endif
+     case DISPLAYS_CHANGED:
+         macdrv_displays_changed(event);
+         break;
+diff --git a/include/winbase.h b/include/winbase.h
+index c5d9138faa..b398fbb0f0 100644
+--- a/include/winbase.h
++++ b/include/winbase.h
+@@ -2716,7 +2716,7 @@ static FORCEINLINE HANDLE WINAPI GetProcessHeap(void)
+ static FORCEINLINE void WINAPI SetLastError( DWORD err )
+ {
+     *(DWORD *)((void **)NtCurrentTeb() + 13) = err;
+-#ifdef __x86_64__
++#if defined(__x86_64__) && !defined(__arm64ec__)
+     /* mirror it into %gs as well, mono reads the last error straight off there.
+      * see RtlSetLastWin32Error in dlls/ntdll/error.c for why. */
+     __asm__ __volatile__( "movl %0,%%gs:0x68" :: "r" (err) );
+-- 
+2.54.0 (Apple Git-157)
+

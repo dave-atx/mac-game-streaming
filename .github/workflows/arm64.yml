@@ -1,0 +1,137 @@
+name: arm64 runtime
+
+# Builds the experimental arm64 runtime (arm64/README.md): Wine for ARM64EC and aarch64, FEX and DXMT, as
+# a Libraries.tar.gz artifact. The loader comes out signed ad hoc; arm64/sign.sh signs it on the Mac that
+# runs it, so no certificate or profile is needed here.
+on:
+  push:
+    paths:
+      - arm64/**
+      - .github/workflows/arm64.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
+
+jobs:
+  wine:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pins
+        run: |
+          grep -E '^[A-Z0-9_]+=' arm64/versions.env >>"$GITHUB_ENV"
+          # Sources, toolchains and build trees, outside the checkout.
+          echo "ARM64_WORK=$HOME/arm64-work" >>"$GITHUB_ENV"
+
+      - uses: actions/cache@v5
+        with:
+          path: ~/arm64-work/toolchains
+          key: llvm-mingw-${{ env.LLVM_MINGW_VERSION }}
+
+      - name: Homebrew tools
+        run: brew install -q bison pkgconf ninja freetype gnutls molten-vk
+
+      - name: Disk
+        run: df -h "$GITHUB_WORKSPACE" | tail -1
+
+      - name: Build
+        run: arm64/build-wine.sh "$RUNNER_TEMP/wine-out"
+
+      - name: Logs
+        if: failure()
+        run: |
+          tail -100 "$ARM64_WORK/build/wine/configure.out" 2>/dev/null || true
+          grep -B5 -E 'error:' "$ARM64_WORK/build/wine/make.out" 2>/dev/null | tail -150 || true
+
+      - name: Pack
+        # A tarball keeps the symlinks and permissions an artifact's zip would lose.
+        run: tar -czf "$RUNNER_TEMP/wine.tar.gz" -C "$RUNNER_TEMP/wine-out" Wine
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wine-arm64
+          path: ${{ runner.temp }}/wine.tar.gz
+          retention-days: 7
+
+  fex:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pins
+        run: |
+          grep -E '^[A-Z0-9_]+=' arm64/versions.env >>"$GITHUB_ENV"
+          # Sources, toolchains and build trees, outside the checkout.
+          echo "ARM64_WORK=$HOME/arm64-work" >>"$GITHUB_ENV"
+
+      - uses: actions/cache@v5
+        with:
+          path: ~/arm64-work/toolchains
+          key: llvm-mingw-${{ env.LLVM_MINGW_VERSION }}
+
+      - name: Homebrew tools
+        run: brew install -q ninja
+
+      - name: Build
+        run: arm64/build-fex.sh "$RUNNER_TEMP/fex-out"
+
+      - name: Logs
+        if: failure()
+        run: |
+          tail -50 "$ARM64_WORK"/build/fex-arm64ec.cmake.out 2>/dev/null || true
+          grep -B5 -E 'error' "$ARM64_WORK"/build/fex-arm64ec.ninja.out 2>/dev/null | tail -100 || true
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: fex-arm64
+          path: ${{ runner.temp }}/fex-out
+          retention-days: 7
+
+  package:
+    runs-on: macos-26
+    needs: [wine, fex]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pins
+        run: |
+          grep -E '^[A-Z0-9_]+=' arm64/versions.env >>"$GITHUB_ENV"
+          # Sources, toolchains and build trees, outside the checkout.
+          echo "ARM64_WORK=$HOME/arm64-work" >>"$GITHUB_ENV"
+
+      - uses: actions/cache@v5
+        with:
+          path: ~/arm64-work/toolchains
+          key: llvm-mingw-${{ env.LLVM_MINGW_VERSION }}
+
+      - name: Homebrew libraries
+        # The same formulae the wine job built against; package.sh copies them into the runtime.
+        run: brew install -q freetype gnutls molten-vk
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/in
+
+      - name: Package
+        run: |
+          mkdir -p "$RUNNER_TEMP/wine-out"
+          tar -xzf "$RUNNER_TEMP/in/wine-arm64/wine.tar.gz" -C "$RUNNER_TEMP/wine-out"
+          arm64/package.sh "$RUNNER_TEMP/wine-out" "$RUNNER_TEMP/in/fex-arm64" "$RUNNER_TEMP/Libraries"
+          "$RUNNER_TEMP/Libraries/Wine/bin/wine" --version
+          tar -czf "$RUNNER_TEMP/Libraries.tar.gz" -C "$RUNNER_TEMP" Libraries
+          shasum -a 256 "$RUNNER_TEMP/Libraries.tar.gz" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: runtime-arm64
+          path: ${{ runner.temp }}/Libraries.tar.gz
+          retention-days: 30

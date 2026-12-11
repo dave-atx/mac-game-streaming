@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: millia ampora <198710911+dappermint@users.noreply.github.com>
+Date: Wed, 26 Aug 2026 11:27:09 +0400
+Subject: [PATCH] winemac.drv: report metal client surface presents on arm64.
+
+WineMetalLayer extends nextDrawable so a present on a hosted metal layer
+posts CLIENT_SURFACE_PRESENTED, which is how the driver learns to show the
+client view. It is built for x86_64 only because that is the only
+architecture D3DMetal exists for.
+
+DXMT drives the same client-surface path and does run on arm64. Without the
+event the swapchain renders every frame into a view the driver never
+unhides, so the window stays empty with nothing in any log.
+
+Nothing in the layer or the event handler is architecture specific.
+
+(cherry picked from commit 69f47aea7121f2adec8b1cd02354b2a496bade6c)
+(cherry picked from commit 13e6a88a022eff31909753d4659c118337d9d34e)
+---
+ dlls/winemac.drv/cocoa_window.m  | 4 ----
+ dlls/winemac.drv/d3dmetal_objc.h | 4 +++-
+ dlls/winemac.drv/d3dmetal_objc.m | 4 +++-
+ dlls/winemac.drv/event.c         | 8 +++-----
+ 4 files changed, 9 insertions(+), 11 deletions(-)
+
+diff --git a/dlls/winemac.drv/cocoa_window.m b/dlls/winemac.drv/cocoa_window.m
+index d807302b2f..d9049b28b7 100644
+--- a/dlls/winemac.drv/cocoa_window.m
++++ b/dlls/winemac.drv/cocoa_window.m
+@@ -859,11 +859,7 @@ - (void) setRetinaMode:(BOOL)mode
+ 
+     - (CALayer*) makeBackingLayer
+     {
+-#if defined(__x86_64__)
+         CAMetalLayer *layer = [WineMetalLayer layer];   /* CW HACK 22435 */
+-#else
+-        CAMetalLayer *layer = [CAMetalLayer layer];     /* no d3dmetal off x86_64 */
+-#endif
+         layer.device = _device;
+         layer.framebufferOnly = YES;
+         layer.magnificationFilter = kCAFilterNearest;
+diff --git a/dlls/winemac.drv/d3dmetal_objc.h b/dlls/winemac.drv/d3dmetal_objc.h
+index fee17b6fae..328b295063 100644
+--- a/dlls/winemac.drv/d3dmetal_objc.h
++++ b/dlls/winemac.drv/d3dmetal_objc.h
+@@ -18,7 +18,9 @@
+  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
+  */
+ 
+-#if defined(__x86_64__)
++/* D3DMetal is x86_64 only, but DXMT drives the same client-surface path on
++ * arm64 and needs these presents reported, or wine never un-hides the view. */
++#if defined(__x86_64__) || defined(__aarch64__)
+ 
+ #import <QuartzCore/QuartzCore.h>
+ 
+diff --git a/dlls/winemac.drv/d3dmetal_objc.m b/dlls/winemac.drv/d3dmetal_objc.m
+index 9b4a054ff1..053e1f1c55 100644
+--- a/dlls/winemac.drv/d3dmetal_objc.m
++++ b/dlls/winemac.drv/d3dmetal_objc.m
+@@ -18,7 +18,9 @@
+  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
+  */
+ 
+-#if defined(__x86_64__)
++/* D3DMetal is x86_64 only, but DXMT drives the same client-surface path on
++ * arm64 and needs these presents reported, or wine never un-hides the view. */
++#if defined(__x86_64__) || defined(__aarch64__)
+ 
+ #include "config.h"
+ 
+diff --git a/dlls/winemac.drv/event.c b/dlls/winemac.drv/event.c
+index 61157e404e..a3ac9a88c5 100644
+--- a/dlls/winemac.drv/event.c
++++ b/dlls/winemac.drv/event.c
+@@ -314,11 +314,9 @@ void macdrv_handle_event(const macdrv_event *event)
+     case APP_QUIT_REQUESTED:
+         macdrv_app_quit_requested(event);
+         break;
+-#if defined(__x86_64__)
+-    case CLIENT_SURFACE_PRESENTED:    /* CW HACK 22435, d3dmetal is x86_64-only */
+-	macdrv_client_surface_presented(event);
+-	break;
+-#endif
++    case CLIENT_SURFACE_PRESENTED:    /* CW HACK 22435 */
++        macdrv_client_surface_presented(event);
++        break;
+     case DISPLAYS_CHANGED:
+         macdrv_displays_changed(event);
+         break;
+-- 
+2.54.0 (Apple Git-157)
+

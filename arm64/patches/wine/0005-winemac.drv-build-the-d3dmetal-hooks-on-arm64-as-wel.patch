@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: millia ampora <198710911+dappermint@users.noreply.github.com>
+Date: Wed, 26 Aug 2026 11:22:42 +0400
+Subject: [PATCH] winemac.drv: build the d3dmetal hooks on arm64 as well.
+
+d3dmetal.c exports macdrv_functions, a table of driver internals that
+D3DMetal binds to, and the whole file is compiled only for x86_64 because
+that is the only architecture Apple ships D3DMetal for.
+
+DXMT looks up the same table, and DXMT does run on arm64. Without it
+CreateMetalViewFromHWND finds none of get_win_data, release_win_data,
+macdrv_view_create_metal_view or macdrv_view_get_metal_layer, so every
+swapchain creation aborts with "your Wine has no exported symbols needed
+by DXMT".
+
+Nothing in the file is architecture specific.
+
+(cherry picked from commit 68696f0eec1bf7f777326b0b92fd1500b86830af)
+(cherry picked from commit 713015fa9fbce82f436083a3409c7e1b23253189)
+---
+ dlls/winemac.drv/d3dmetal.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/dlls/winemac.drv/d3dmetal.c b/dlls/winemac.drv/d3dmetal.c
+index f17f6bee4e..49a3ee1437 100644
+--- a/dlls/winemac.drv/d3dmetal.c
++++ b/dlls/winemac.drv/d3dmetal.c
+@@ -22,7 +22,10 @@
+ #pragma makedep unix
+ #endif
+ 
+-#if defined(__x86_64__)
++/* The hooks here are what D3DMetal binds to, and D3DMetal is x86_64 only, but
++ * DXMT looks up the same macdrv_functions struct and does run on arm64. Nothing
++ * in this file is architecture specific. */
++#if defined(__x86_64__) || defined(__aarch64__)
+ 
+ #include "config.h"
+ 
+-- 
+2.54.0 (Apple Git-157)
+
