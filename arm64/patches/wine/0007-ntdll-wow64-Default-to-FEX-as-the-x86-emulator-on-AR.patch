@@ -3,14 +3,15 @@ From: Dave Marquard <dave@marquard.org>
 Date: Thu, 10 Dec 2026 20:41:02 -0700
 Subject: [PATCH] ntdll, wow64: Default to FEX as the x86 emulator on ARM64.
 
-Wine's own xtajit64 and xtajit are placeholders, so a prefix would otherwise need HKLM\Software\Microsoft\Wow64\amd64 and \x86 set before any x86 program runs. The registry still overrides the default.
+Wine's own xtajit64 and xtajit are placeholders that can't run x86 code. The registry key HKLM\Software\Microsoft\Wow64\amd64 overrides the loader's default, and wine.inf sets it in every prefix, so it names FEX too. wine.inf doesn't overwrite a key that's already there.
 ---
  dlls/ntdll/loader.c  | 2 +-
  dlls/wow64/syscall.c | 2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ loader/wine.inf.in   | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/dlls/ntdll/loader.c b/dlls/ntdll/loader.c
-index c97121462b..725d13bc79 100644
+index c971214..725d13b 100644
 --- a/dlls/ntdll/loader.c
 +++ b/dlls/ntdll/loader.c
 @@ -4909,7 +4909,7 @@ static void load_arm64ec_module(void)
@@ -23,7 +24,7 @@ index c97121462b..725d13bc79 100644
      WINE_MODREF *wm;
      NTSTATUS status;
 diff --git a/dlls/wow64/syscall.c b/dlls/wow64/syscall.c
-index bef2a7cfa4..b260aab11a 100644
+index bef2a7c..b260aab 100644
 --- a/dlls/wow64/syscall.c
 +++ b/dlls/wow64/syscall.c
 @@ -939,7 +939,7 @@ static const WCHAR *get_cpu_dll_name(void)
@@ -35,6 +36,16 @@ index bef2a7cfa4..b260aab11a 100644
          break;
      case IMAGE_FILE_MACHINE_ARMNT:
          RtlInitUnicodeString( &nameW, L"\\Registry\\Machine\\Software\\Microsoft\\Wow64\\arm" );
--- 
-2.54.0 (Apple Git-157)
-
+diff --git a/loader/wine.inf.in b/loader/wine.inf.in
+index 10a04f3..be11e9b 100644
+--- a/loader/wine.inf.in
++++ b/loader/wine.inf.in
+@@ -401,7 +401,7 @@ HKLM,%CurrentVersion%,"ProgramFilesDir (x86)",,"%16426%"
+ HKLM,%CurrentVersion%,"CommonFilesDir (x86)",,"%16428%"
+ HKLM,%CurrentVersion%,"ProgramFilesDir (Arm)",,"C:\Program Files (Arm)"
+ HKLM,%CurrentVersion%,"CommonFilesDir (Arm)",,"C:\Program Files (Arm)\Common Files"
+-HKLM,Software\Microsoft\Wow64\amd64,,2,"xtajit64.dll"
++HKLM,Software\Microsoft\Wow64\amd64,,2,"libarm64ecfex.dll"
+ HKLM,Software\Microsoft\Wow64\arm,,2,"wowarmhw.dll"
+ HKLM,Software\Microsoft\Wow64\x86,,2,"xtajit.dll"
+ 
