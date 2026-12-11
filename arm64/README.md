@@ -14,6 +14,28 @@ guide.
 
 Pins are in `versions.env`.
 
+## Status: on hold (December 2026)
+
+Parked until ARM64EC support matures; the Rosetta runtime stays the guide's engine. What it got to, on an
+M3 Pro with macOS 27.2 and FEX-2612.1:
+
+- Steam, the EA app and Mass Effect's launcher run under FEX, with DXVK in Steam's web helper.
+- **The game doesn't start.** EA's `Activation64.dll` in the launcher reads `kernel32.dll` from disk,
+  adds `LoadLibraryW`'s export address to kernel32's base, and starts a thread there in the game. A hybrid
+  (ARM64X) DLL's file holds the native ARM64 export table; the x64 one exists only once Wine maps it into
+  an x64 process. So the thread starts on arm64 code, which FEX runs as x86, and the game crashes at
+  `kernel32+0x3d0cf`. A fix would be Wine sending x64 code that lands on a native export of its own hybrid
+  DLLs to the same export's x64 entry; Windows on ARM's behaviour here is untested.
+- FEX's Multiblock (on by default) breaks the launcher's Bink 2 splash movie (a NULL buffer in
+  `bink2w64.dll`); `FEX_MULTIBLOCK=0` fixes it, at a cost in speed. Turning several of FEX's safer options
+  on at once broke the EA app's OpenGL instead.
+- Fixed on the way, in `patches/`: wine.inf naming FEX, macOS ID registers and `CTR_EL0` for FEX (macOS
+  traps reads of them), and the wineserver's msync crash (`mach_vm_map` with an uninitialised address).
+- The bottle must be a clone of the Rosetta one: this engine runs no 32-bit programs, and Steam's setup,
+  `SteamService.exe`, `vc_redist` and the EA app's installer are 32-bit. Steam reports a service error;
+  cancel it.
+- Wine saves crash reports to the bottle's `drive_c/users/crossover/Desktop`.
+
 ## Why it needs a provisioning profile
 
 arm64 macOS reserves the low 4 GB of every process, where Windows programs expect to live. Apple's
