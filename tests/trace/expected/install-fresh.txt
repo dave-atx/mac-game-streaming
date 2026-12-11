@@ -31,4 +31,4 @@ Next: gs steam (it installs Steam in the bottle, then starts it)
 ./wine/x86_64-windows/dxgi.dll: wine
 --- wine-originals
 REPO/scripts/gs
-17
+20

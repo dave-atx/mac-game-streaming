@@ -35,8 +35,22 @@ jobs:
           path: ~/arm64-work/toolchains
           key: llvm-mingw-${{ env.LLVM_MINGW_VERSION }}
 
+      - uses: actions/cache@v5
+        with:
+          path: ~/arm64-work/build/sdl2
+          key: sdl2-${{ env.SDL2_VERSION }}-macos${{ env.ARM64_MACOS_MIN }}
+
+      # ccache under a new key every run, restored from the newest earlier one, and saved even when the
+      # build fails: a broken build's compiled objects still save the next run their time. GitHub drops the
+      # oldest entries past the repo's 10 GB.
+      - uses: actions/cache/restore@v5
+        with:
+          path: ~/arm64-work/ccache
+          key: ccache-wine-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-wine-
+
       - name: Homebrew tools
-        run: brew install -q bison pkgconf ninja freetype gnutls molten-vk
+        run: brew install -q bison pkgconf ninja ccache freetype gnutls molten-vk
 
       - name: Disk
         run: df -h "$GITHUB_WORKSPACE" | tail -1
@@ -49,6 +63,12 @@ jobs:
         run: |
           tail -100 "$ARM64_WORK/build/wine/configure.out" 2>/dev/null || true
           grep -B5 -E 'error:' "$ARM64_WORK/build/wine/make.out" 2>/dev/null | tail -150 || true
+
+      - uses: actions/cache/save@v5
+        if: always()
+        with:
+          path: ~/arm64-work/ccache
+          key: ccache-wine-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Pack
         # A tarball keeps the symlinks and permissions an artifact's zip would lose.

@@ -14,10 +14,25 @@ OUT=${1:?usage: build-wine.sh OUT}
 mkdir -p "$OUT"
 OUT=$(realpath "$OUT")
 BREW=$(brew --prefix)
-# Xcode's compilers for the unix side: llvm-mingw's clang is first on PATH and targets Windows.
+# Xcode's compilers for the unix side: llvm-mingw's clang is first on PATH and targets Windows. Called by
+# path, they need SDKROOT to find the SDK, which /usr/bin's shims would otherwise supply.
+SDKROOT=$(xcrun --show-sdk-path)
 CC=$(xcrun -f clang)
 CXX=$(xcrun -f clang++)
-export CC CXX
+aarch64_CC=aarch64-w64-mingw32-clang
+arm64ec_CC=arm64ec-w64-mingw32-clang
+# With ccache (the workflow keeps its cache between runs), a rebuild after a patch recompiles only what
+# the patch touches.
+if command -v ccache >/dev/null; then
+  CC="ccache $CC"
+  CXX="ccache $CXX"
+  aarch64_CC="ccache $aarch64_CC"
+  arm64ec_CC="ccache $arm64ec_CC"
+  export CCACHE_DIR="${CCACHE_DIR:-$ARM64_WORK/ccache}" CCACHE_BASEDIR="$ARM64_WORK"
+  export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-4G}"
+  ccache -z >/dev/null
+fi
+export SDKROOT CC CXX aarch64_CC arm64ec_CC
 
 echo "== SDL2 $SDL2_VERSION"
 SDL2="$ARM64_WORK/build/sdl2"
@@ -84,6 +99,7 @@ make -j"$((ncpu + ncpu / 2))" >make.out 2>&1 || {
   grep -E 'error|Error' make.out | tail -40
   exit 1
 }
+if command -v ccache >/dev/null; then ccache -s | grep -E -i 'hits|misses|cache size'; fi
 
 echo "== install"
 rm -rf "$B/stage" "$OUT/Wine"
