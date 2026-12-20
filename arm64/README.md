@@ -14,26 +14,33 @@ guide.
 
 Pins are in `versions.env`.
 
-## Status: on hold (December 2026)
+## Status: Mass Effect 1 runs, with Apple's CrossArchitecture (December 2026)
 
-Parked until ARM64EC support matures; the Rosetta runtime stays the guide's engine. What it got to, on an
-M3 Pro with macOS 27.2 and FEX-2612.1:
+Game Porting Toolkit 4.0 beta 4 brought CrossArchitecture, Apple's x86_64 emulator for arm64 Wine, with the interface
+Wine loads FEX through. With it in place of FEX (`arm64/crossarch.sh`), on an M3 Pro with macOS 27.3, Steam, the EA app
+and the launcher run, and Mass Effect 1 loads a save on DXMT. Not tried yet: ME2 and ME3, a stream, longer play.
 
-- Steam, the EA app and Mass Effect's launcher run under FEX, with DXVK in Steam's web helper.
-- **The game doesn't start.** EA's `Activation64.dll` in the launcher reads `kernel32.dll` from disk,
-  adds `LoadLibraryW`'s export address to kernel32's base, and starts a thread there in the game. A hybrid
-  (ARM64X) DLL's file holds the native ARM64 export table; the x64 one exists only once Wine maps it into
-  an x64 process. So the thread starts on arm64 code, which FEX runs as x86, and the game crashes at
-  `kernel32+0x3d0cf`. A fix would be Wine sending x64 code that lands on a native export of its own hybrid
-  DLLs to the same export's x64 entry; Windows on ARM's behaviour here is untested.
-- FEX's Multiblock (on by default) breaks the launcher's Bink 2 splash movie (a NULL buffer in
-  `bink2w64.dll`); `FEX_MULTIBLOCK=0` fixes it, at a cost in speed. Turning several of FEX's safer options
-  on at once broke the EA app's OpenGL instead.
-- Fixed on the way, in `patches/`: wine.inf naming FEX, macOS ID registers and `CTR_EL0` for FEX (macOS
-  traps reads of them), and the wineserver's msync crash (`mach_vm_map` with an uninitialised address).
+Standing in one indoor scene at 1512x982, 10 s each, with the display's 120 Hz as the limit:
+
+| | VSync on | VSync off | Slowest 1% of frames, VSync off |
+| --- | --- | --- | --- |
+| This engine, CrossArchitecture, DXMT 0.81 | 119, 109 fps | 119, 120 fps | 12 - 13 ms |
+| Rosetta runtime 4.9.0, DXMT 0.80 | 119, 119 fps | 116, 90 fps | 19 - 20 ms |
+
+What it took, and what to know:
+
+- EA's `Activation64.dll` in the launcher reads `kernel32.dll` from disk, adds `LoadLibraryW`'s export address to
+  kernel32's base, and starts a thread there in the game. A hybrid (ARM64X) DLL's file holds the native ARM64 export
+  table; the x64 one exists only once Wine maps it into an x64 process. So the thread started on arm64 code and the
+  game crashed. `crossarch.sh` gives the bottle a `kernel32.dll` whose file lists the x64 addresses. Wine itself runs
+  the engine's copy.
 - The bottle must be a clone of the Rosetta one: this engine runs no 32-bit programs, and Steam's setup,
-  `SteamService.exe`, `vc_redist` and the EA app's installer are 32-bit. Steam reports a service error;
-  cancel it.
+  `SteamService.exe`, `vc_redist` and the EA app's installer are 32-bit. Steam reports a service error; cancel it.
+- With FEX-2612.1 instead, Multiblock (on by default) breaks the launcher's Bink 2 splash movie (a NULL buffer in
+  `bink2w64.dll`); `FEX_MULTIBLOCK=0` fixes it, at a cost in speed. Turning several of FEX's safer options on at once
+  broke the EA app's OpenGL. The game hasn't been tried on FEX since the `kernel32.dll` fix.
+- Fixed on the way, in `patches/`: wine.inf naming FEX, macOS ID registers and `CTR_EL0` for FEX (macOS traps reads of
+  them), and the wineserver's msync crash (`mach_vm_map` with an uninitialised address).
 - Wine saves crash reports to the bottle's `drive_c/users/crossover/Desktop`.
 
 ## Why it needs a provisioning profile
@@ -68,6 +75,9 @@ compared on the same game. Every script takes the config from `GS_CONFIG`.
 4. With the same `GS_CONFIG` in front: `gs run wineboot -u` to refresh Wine's own files for this engine,
    then `scripts/install.sh` and the game's setup (`examples/mass-effect-le/setup-d3d.sh` and the rest), which
    put this engine's DXVK and DXMT in place of the Rosetta engine's.
+5. To use CrossArchitecture, open the Game Porting Toolkit's "Evaluation environment for Windows games" disk image,
+   quit the bottle, and run `GS_CONFIG=... arm64/crossarch.sh "/Volumes/Evaluation environment for Windows games 4.0 beta 4"`.
+   `crossarch.sh --remove` goes back to FEX.
 
 ## Building
 
