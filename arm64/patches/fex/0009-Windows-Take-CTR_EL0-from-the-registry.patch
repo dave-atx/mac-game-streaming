@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dave Marquard <dave@marquard.org>
+Date: Fri, 11 Dec 2026 00:24:57 -0600
+Subject: [PATCH] Windows: Take CTR_EL0 from the registry
+
+Wine reports the host's CTR_EL0 under the processor key as "CP 5801", as it does the ID registers, and FetchHostFeatures already uses that value. GetCPUIDFeatureRegisters read the register itself, which traps on macOS.
+---
+ Source/Common/HostFeatures.h          | 9 +++++++--
+ Source/Windows/Common/CPUFeatures.cpp | 1 +
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/Source/Common/HostFeatures.h b/Source/Common/HostFeatures.h
+index 6328d07..47c54e3 100644
+--- a/Source/Common/HostFeatures.h
++++ b/Source/Common/HostFeatures.h
+@@ -5,6 +5,7 @@
+ #include <FEXCore/Utils/EnumUtils.h>
+ 
+ #include <cstddef>
++#include <optional>
+ 
+ namespace FEX {
+ class CPUFeatures {
+@@ -672,6 +673,8 @@ public:
+ 
+   MIDRReg MIDR;
+   SVEVLReg SVEVL;
++  // CTR_EL0 as the host reports it, when it does. Reading the register itself traps on macOS.
++  std::optional<uint64_t> CTR;
+ 
+   static_assert(FEXCore::ToUnderlying(Feature::MAX) < 128);
+   static_assert((FEXCore::ToUnderlying(Feature::MAX) / (sizeof(uint64_t) * 8)) == 1);
+@@ -697,9 +700,11 @@ public:
+   }
+ 
+   FEXCore::CPUID::ARMFeatureRegisters GetCPUIDFeatureRegisters() const {
+-    uint64_t CTR = 0;
++    uint64_t CTR = this->CTR.value_or(0);
+ #if defined(ARCHITECTURE_arm64) && !defined(VIXL_SIMULATOR)
+-    __asm volatile("mrs %[ctr], ctr_el0" : [ctr] "=r"(CTR));
++    if (!this->CTR) {
++      __asm volatile("mrs %[ctr], ctr_el0" : [ctr] "=r"(CTR));
++    }
+ #endif
+ 
+     return {
+diff --git a/Source/Windows/Common/CPUFeatures.cpp b/Source/Windows/Common/CPUFeatures.cpp
+index 679cc6f..9e4ab63 100644
+--- a/Source/Windows/Common/CPUFeatures.cpp
++++ b/Source/Windows/Common/CPUFeatures.cpp
+@@ -60,6 +60,7 @@ public:
+     ZFR0.SetReg(ReadRegU64(Key, "CP 4024"));
+     SMFR0.SetReg(ReadRegU64(Key, "CP 4025"));
+     DCZID.SetReg(Get_DCZID_EL0());
++    CTR = ReadRegU64(Key, "CP 5801");
+     FillFeatureFlags();
+   }
+ };

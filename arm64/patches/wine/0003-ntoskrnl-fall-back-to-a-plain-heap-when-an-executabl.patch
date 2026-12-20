@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: millia ampora <198710911+dappermint@users.noreply.github.com>
+Date: Wed, 26 Aug 2026 08:57:59 +0400
+Subject: [PATCH] ntoskrnl: fall back to a plain heap when an executable one is
+ refused.
+
+macOS on ARM64 refuses HeapCreate( HEAP_CREATE_ENABLE_EXECUTE ) outright,
+returning NULL with ERROR_NOT_ENOUGH_MEMORY, so ntoskrnl_heap stays NULL and
+every ExAllocatePool allocates from a NULL handle. IoAllocateIrp is the first
+to do it, which takes down the driver host and with it RpcSs.
+
+No driver we host executes code out of pool memory, so keep the pool and drop
+the flag when the platform will not grant it.
+
+(cherry picked from commit 29a850ed37fa47dce1165c43622e9cea1129d77e)
+(cherry picked from commit 88ca5b254bc7ea178cfd594305eb20b765ee74f2)
+---
+ dlls/ntoskrnl.exe/ntoskrnl.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/dlls/ntoskrnl.exe/ntoskrnl.c b/dlls/ntoskrnl.exe/ntoskrnl.c
+index f65b409898..0f22f63219 100644
+--- a/dlls/ntoskrnl.exe/ntoskrnl.c
++++ b/dlls/ntoskrnl.exe/ntoskrnl.c
+@@ -5138,6 +5138,15 @@ BOOL WINAPI DllMain( HINSTANCE inst, DWORD reason, LPVOID reserved )
+         KeQueryTickCount( &count );  /* initialize the global KeTickCount */
+         NtBuildNumber = NtCurrentTeb()->Peb->OSBuildNumber;
+         ntoskrnl_heap = HeapCreate( HEAP_CREATE_ENABLE_EXECUTE, 0, 0 );
++        if (!ntoskrnl_heap)
++        {
++            /* macOS on ARM64 refuses an executable heap outright, and every
++             * ExAllocatePool then allocates from a NULL handle. No driver we
++             * host executes code out of pool memory, so drop the flag rather
++             * than lose the pool. */
++            WARN( "no executable heap, falling back to a plain one\n" );
++            ntoskrnl_heap = HeapCreate( 0, 0, 0 );
++        }
+         dpc_call_tls_index = TlsAlloc();
+         LdrRegisterDllNotification( 0, ldr_notify_callback, NULL, &ldr_notify_cookie );
+         break;
+-- 
+2.54.0 (Apple Git-157)
+

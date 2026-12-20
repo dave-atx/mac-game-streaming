@@ -12,9 +12,13 @@ S64="$WINEPREFIX/drive_c/windows/syswow64"
 W="$GS_RUNTIME/Wine/lib/wine"
 # system32/syswow64: DXVK d3d11/d3d10core; this DXVK build has no 64-bit dxgi, so dxgi stays Wine's builtin.
 cp "$GS_RUNTIME/DXVK/x64/d3d11.dll" "$GS_RUNTIME/DXVK/x64/d3d10core.dll" "$S32/"
-cp "$W/x86_64-windows/dxgi.dll" "$S32/dxgi.dll"
-cp "$GS_RUNTIME/DXVK/x32/d3d11.dll" "$GS_RUNTIME/DXVK/x32/d3d10core.dll" "$S64/"
-cp "$W/i386-windows/dxgi.dll" "$S64/dxgi.dll"
+# The experimental arm64 engine (arm64/) keeps its 64-bit Windows modules in aarch64-windows (ARM64X, which
+# x86_64 programs load too) and has no 32-bit side.
+if [ -d "$W/x86_64-windows" ]; then cp "$W/x86_64-windows/dxgi.dll" "$S32/dxgi.dll"; else cp "$W/aarch64-windows/dxgi.dll" "$S32/dxgi.dll"; fi
+if [ -d "$GS_RUNTIME/DXVK/x32" ]; then
+  cp "$GS_RUNTIME/DXVK/x32/d3d11.dll" "$GS_RUNTIME/DXVK/x32/d3d10core.dll" "$S64/"
+  cp "$W/i386-windows/dxgi.dll" "$S64/dxgi.dll"
+fi
 # DXMT next to each game and the launcher (the launcher draws with D3D11 and exits with code 1 on
 # Wine's builtin d3d11).
 GAME="$WINEPREFIX/drive_c/Program Files (x86)/Steam/steamapps/common/Mass Effect Legendary Edition/Game"

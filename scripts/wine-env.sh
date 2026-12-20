@@ -35,7 +35,11 @@ gs_clean_env() {
   for gs_var in $GS_GAME_ENV; do
     eval "[ -z \"\${$gs_var:-}\" ] || set -- \"$gs_var=\$$gs_var\" \"\$@\""
   done
+  # The arm64 engine's x86_64 emulator, FEX, takes its options from FEX_* variables (FEX_HOSTFEATURES=disableavx,
+  # FEX_TSOENABLED=0, ...), so those pass through. Only names and values without spaces.
+  fex_vars=$(env | grep -E '^FEX_[A-Z0-9_]+=[^[:space:]]*$' | tr '\n' ' ')
+  # shellcheck disable=SC2086 # one word per variable
   env -i HOME="$HOME" USER="${USER:-}" LOGNAME="${LOGNAME:-${USER:-}}" SHELL="${SHELL:-/bin/zsh}" \
     TMPDIR="${TMPDIR:-/tmp}" LANG="${LANG:-en_US.UTF-8}" PATH="$PATH" WINEPREFIX="$WINEPREFIX" \
-    WINEDEBUG="$WINEDEBUG" WINEMSYNC="$WINEMSYNC" STEAM_DISABLE_CEF_SANDBOX="$STEAM_DISABLE_CEF_SANDBOX" "$@"
+    WINEDEBUG="$WINEDEBUG" WINEMSYNC="$WINEMSYNC" STEAM_DISABLE_CEF_SANDBOX="$STEAM_DISABLE_CEF_SANDBOX" $fex_vars "$@"
 }

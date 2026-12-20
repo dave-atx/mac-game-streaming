@@ -99,8 +99,15 @@ check() { # NAME
   fi
 }
 
+# The Rosetta engine's layout, with a 32-bit side; then the experimental arm64 engine's (arm64/), without one.
+mkdir -p "$WORK/home/runtime/Libraries/Wine/lib/wine/x86_64-windows" "$WORK/home/runtime/Libraries/Wine/lib/wine/i386-windows" \
+  "$WORK/home/runtime/Libraries/DXVK/x64" "$WORK/home/runtime/Libraries/DXVK/x32"
 run setup-d3d "" 1 "$EX/setup-d3d.sh"
 check setup-d3d
+mkdir -p "$WORK/home/runtime-arm64/Libraries/Wine/lib/wine/aarch64-windows" "$WORK/home/runtime-arm64/Libraries/DXVK/x64"
+sed 's#/runtime/#/runtime-arm64/#' "$HERE/config.env" >"$WORK/arm64.env"
+GS_CONFIG_OVERRIDE="$WORK/arm64.env" run setup-d3d-arm64 "" 1 "$EX/setup-d3d.sh"
+check setup-d3d-arm64
 # A zip that doesn't match the pinned hash: setup-openal.sh refuses and copies nothing.
 mkdir -p "$CONFIG/ME1/Binaries/Win64"
 echo creative >"$CONFIG/ME1/Binaries/Win64/OpenAL32.dll"

@@ -71,8 +71,8 @@ what only they can do.
 Run before committing:
 
 ```sh
-shellcheck -x -S warning scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
-shfmt -d scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
+shellcheck -x -S warning scripts/gs scripts/*.sh arm64/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
+shfmt -d scripts/gs scripts/*.sh arm64/*.sh examples/*/*.sh examples/*/*/*.sh tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
 tests/trace/run.sh
 ```
 

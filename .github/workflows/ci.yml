@@ -48,13 +48,13 @@ jobs:
       - name: Shellcheck
         run: |
           shellcheck --version | head -2
-          shellcheck -x -S warning scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh \
+          shellcheck -x -S warning scripts/gs scripts/*.sh arm64/*.sh examples/*/*.sh examples/*/*/*.sh \
             tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
 
       - name: Format
         run: |
           shfmt --version
-          shfmt -d scripts/gs scripts/*.sh examples/*/*.sh examples/*/*/*.sh \
+          shfmt -d scripts/gs scripts/*.sh arm64/*.sh examples/*/*.sh examples/*/*/*.sh \
             tests/trace/run.sh tests/trace/shim/* tests/trace/compat/*
 
       - name: Lint examples

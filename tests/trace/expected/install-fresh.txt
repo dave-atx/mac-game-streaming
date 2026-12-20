@@ -32,4 +32,4 @@ Next: gs steam (it installs Steam in the bottle, then starts it)
 --- wine-originals
 --- system32
 REPO/scripts/gs
-21
+24
