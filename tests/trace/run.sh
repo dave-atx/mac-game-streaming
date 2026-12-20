@@ -179,8 +179,11 @@ mkdir -p "$EVAL/redist/lib/external/D3DMetal.framework" "$EVAL/redist/lib/wine/x
   "$EVAL/redist/lib/wine/x86_64-unix"
 echo apple >"$EVAL/redist/lib/external/D3DMetal.framework/D3DMetal"
 echo apple >"$EVAL/redist/lib/external/libd3dshared.dylib"
-for f in d3d11.dll d3d12.dll dxgi.dll nvapi64.dll; do echo apple >"$EVAL/redist/lib/wine/x86_64-windows/$f"; done
-for f in d3d11.so d3d12.so dxgi.so; do ln -s ../../external/libd3dshared.dylib "$EVAL/redist/lib/wine/x86_64-unix/$f"; done
+for f in d3d11.dll d3d12.dll dxgi.dll nvapi64.dll; do printf '%064dWine builtin DLL\0 apple\n' 0 >"$EVAL/redist/lib/wine/x86_64-windows/$f"; done
+printf '%064dWine builtin DLL\0 apple\n' 0 >"$EVAL/redist/lib/wine/x86_64-windows/nvngx-on-metalfx.dll"
+mkdir -p "$EVAL/redist/lib/wine/aarch64-windows" "$EVAL/redist/lib/external/CrossArchitecture.framework"
+echo apple >"$EVAL/redist/lib/wine/aarch64-windows/d3d12.dll"
+for f in d3d11.so d3d12.so dxgi.so nvngx-on-metalfx.so; do ln -s ../../external/libd3dshared.dylib "$EVAL/redist/lib/wine/x86_64-unix/$f"; done
 INSTALLED="$WORK/home/.config/mac-game-streaming/config.env"
 RT="$WORK/home/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0"
 BOTTLE="$WORK/home/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition"
@@ -190,6 +193,9 @@ installed() { # NAME: append the script's output and the engine's Wine/lib (and 
   [ -d "$RT/Libraries/Wine/lib" ] && tree "$RT/Libraries/Wine/lib" >>"$WORK/$1.txt"
   echo "--- wine-originals" >>"$WORK/$1.txt"
   [ -d "$RT/wine-originals" ] && tree "$RT/wine-originals" >>"$WORK/$1.txt"
+  echo "--- system32" >>"$WORK/$1.txt"
+  [ -d "${STEAMCEF:-}" ] && ls "$STEAMCEF" | sed 's/^/steam cef: /' >>"$WORK/$1.txt"
+  [ -d "$BOTTLE/drive_c/windows/system32" ] && tree "$BOTTLE/drive_c/windows/system32" | tr '\0' '.' >>"$WORK/$1.txt"
   true
 }
 # A download that doesn't match the pinned hash is refused and nothing is unpacked.
@@ -214,6 +220,12 @@ mkdir -p "$BOTTLE/drive_c/Program Files (x86)/Steam" && touch "$BOTTLE/drive_c/P
 GS_CONFIG_OVERRIDE="$INSTALLED" run install-again "" 1 "$REPO/scripts/install.sh"
 installed install-again
 check install-again
+# The bottle's own copies: Wine's d3d12 is replaced, DXVK's d3d11 (no Wine marker) stays.
+mkdir -p "$BOTTLE/drive_c/windows/system32"
+printf '%064dWine builtin DLL\0 wine\n' 0 >"$BOTTLE/drive_c/windows/system32/d3d12.dll"
+echo dxvk >"$BOTTLE/drive_c/windows/system32/d3d11.dll"
+STEAMCEF="$BOTTLE/drive_c/Program Files (x86)/Steam/bin/cef/cef.win64"
+mkdir -p "$STEAMCEF"
 GS_CONFIG_OVERRIDE="$INSTALLED" run install-d3dmetal "" 1 "$REPO/scripts/install.sh" --d3dmetal "$EVAL"
 installed install-d3dmetal
 check install-d3dmetal
@@ -255,6 +267,14 @@ GS_TEST_SECRET=leak run gs-d3d "" 1 "$REPO/scripts/gs" d3d "$GAMEDIR/Game.exe" "
   "$GAMEDIR/Both.exe" "$GAMEDIR/New.exe" "$GAMEDIR/Old.exe"
 cat "$WORK/gs-d3d.txt.stdout" >>"$WORK/gs-d3d.txt"
 check gs-d3d
+# D3DMetal: refused while it isn't in the engine, then "builtin" per .exe.
+run gs-d3d-d3dmetal "" 1 "$REPO/scripts/gs" d3d --d3dmetal "$GAMEDIR/Game.exe"
+cat "$WORK/gs-d3d-d3dmetal.txt.stdout" >>"$WORK/gs-d3d-d3dmetal.txt"
+mkdir -p "$RT/Libraries/Wine/lib/external/D3DMetal.framework"
+GS_TEST_SECRET=leak GS_CONFIG_OVERRIDE="$INSTALLED" run gs-d3d-d3dmetal-installed "" 1 "$REPO/scripts/gs" d3d --d3dmetal "$GAMEDIR/Game.exe"
+cat "$WORK/gs-d3d-d3dmetal.txt.stdout" "$WORK/gs-d3d-d3dmetal-installed.txt" "$WORK/gs-d3d-d3dmetal-installed.txt.stdout" >"$WORK/both"
+cat "$WORK/both" >"$WORK/gs-d3d-d3dmetal.txt"
+check gs-d3d-d3dmetal
 run gs-d3d-not-exe "" 1 "$REPO/scripts/gs" d3d "$GAMEDIR"
 sed "s#$WORK#WORK#g" "$WORK/gs-d3d-not-exe.txt.stdout" >>"$WORK/gs-d3d-not-exe.txt"
 check gs-d3d-not-exe

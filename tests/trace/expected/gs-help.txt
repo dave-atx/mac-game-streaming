@@ -8,4 +8,5 @@ usage: gs [command]
   run PROGRAM.exe ...   start a Windows program in the bottle (an installer, a game), with a clean environment
   steam                 start Steam in the bottle, installing it first if it isn't there
   d3d GAME.exe ...      draw a game with DXMT (Direct3D 10 / 11 on Metal)
+  d3d --d3dmetal ...    draw a game with Apple's D3DMetal instead (Direct3D 11 / 12)
   add-app EXAMPLE       add an example's entries (examples/EXAMPLE/apps.json) to Sunshine's apps

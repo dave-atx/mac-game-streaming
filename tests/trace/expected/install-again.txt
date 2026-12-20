@@ -22,3 +22,4 @@ ok   Steam's window set up to draw with DXVK
 ./wine/x86_64-windows/d3d12.dll: wine
 ./wine/x86_64-windows/dxgi.dll: wine
 --- wine-originals
+--- system32

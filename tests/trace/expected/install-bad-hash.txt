@@ -10,3 +10,4 @@ ok   config: created HOME/.config/mac-game-streaming/config.env
 install: the engine download doesn't match its SHA-256 (got HASH), so it wasn't used
 --- Wine/lib
 --- wine-originals
+--- system32

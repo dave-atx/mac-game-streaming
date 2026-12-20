@@ -214,9 +214,20 @@ d3d_versions() {
 # Draw a game with DXMT (Direct3D 10 / 11 on Metal): its DLLs next to the game's .exe, where Windows looks first, and
 # an override for that .exe alone. A bottle-wide override breaks Steam's window, which needs DXVK. It checks which
 # DirectX the .exe uses first: DXMT can't draw DirectX 12, and DirectX 9 needs nothing.
+# With --d3dmetal, draw it with Apple's D3DMetal instead: "builtin" for that .exe, because the bottle's own d3d11.dll
+# is DXVK's (for Steam) and would be used otherwise. Run it again without --d3dmetal to go back.
 cmd_d3d() {
+  d3dmetal=0
+  if [ "${1:-}" = --d3dmetal ]; then
+    d3dmetal=1
+    shift
+    if [ ! -e "$GS_RUNTIME/Wine/lib/external/D3DMetal.framework" ]; then
+      echo "gs: D3DMetal isn't in the engine yet: scripts/install.sh --d3dmetal" >&2
+      exit 1
+    fi
+  fi
   if [ $# = 0 ]; then
-    echo "usage: gs d3d GAME.exe [MORE.exe...]  (the game's 64-bit .exe, and its launcher's if it has one)" >&2
+    echo "usage: gs d3d [--d3dmetal] GAME.exe [MORE.exe...]  (the game's 64-bit .exe, and its launcher's if it has one)" >&2
     exit 64
   fi
   status=0
@@ -234,6 +245,16 @@ cmd_d3d() {
     fi
     dir=$(dirname "$exe")
     name=$(basename "$exe")
+    if [ $d3dmetal = 1 ]; then
+      for dll in d3d11 dxgi d3d10core; do
+        # Only DXMT's copies, which an earlier `gs d3d` put there.
+        cmp -s "$GS_RUNTIME/DXMT/x64/$dll.dll" "$dir/$dll.dll" && rm -f "$dir/$dll.dll"
+        gs_clean_env wine reg add "HKCU\\Software\\Wine\\AppDefaults\\$name\\DllOverrides" /v $dll /t REG_SZ /d builtin /f \
+          >>"$RUN_LOG" 2>&1 || exit 1
+      done
+      echo "$name: D3DMetal"
+      continue
+    fi
     found=" $(d3d_versions "$exe")"
     case "$found" in
       *" 1"[01]" "*"12 "*) how="DirectX 11 and 12: DXMT, for its DirectX 11 mode" ;;
@@ -341,6 +362,7 @@ usage: gs [command]
   run PROGRAM.exe ...   start a Windows program in the bottle (an installer, a game), with a clean environment
   steam                 start Steam in the bottle, installing it first if it isn't there
   d3d GAME.exe ...      draw a game with DXMT (Direct3D 10 / 11 on Metal)
+  d3d --d3dmetal ...    draw a game with Apple's D3DMetal instead (Direct3D 11 / 12)
   add-app EXAMPLE       add an example's entries (examples/EXAMPLE/apps.json) to Sunshine's apps
 EOF
     ;;

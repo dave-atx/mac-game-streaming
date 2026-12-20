@@ -5,6 +5,8 @@ wine reg add HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides /v d
 cp HOME/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0/Libraries/DXVK/x64/d3d10core.dll HOME/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition/drive_c/windows/system32/
 cp HOME/Library/Application Support/mac-game-streaming/runtime/winecx-gptk-4.9.0/Libraries/DXVK/x32/d3d10core.dll HOME/Library/Application Support/mac-game-streaming/bottles/Mass Effect Legendary Edition/drive_c/windows/syswow64/
 wine reg add HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides /v d3d10core /t REG_SZ /d native /f
+wine reg delete HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides /v dxgi /f
+wine reg delete HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides /v nvapi64 /f
 pgrep -qf steam\.exe
 wineserver -w
 exit 0
@@ -23,3 +25,7 @@ ok   Steam's window set up to draw with DXVK
 ./wine/x86_64-windows/d3d12.dll: wine
 ./wine/x86_64-windows/dxgi.dll: wine
 --- wine-originals
+--- system32
+./d3d11.dll: dxvk
+./d3d12.dll: wine
+./dxgi.dll: wine

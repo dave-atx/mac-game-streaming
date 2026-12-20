@@ -22,9 +22,19 @@ export STEAM_DISABLE_CEF_SANDBOX=1
 # (045E:0B13) is read by SDL 2's own Xbox driver. With the Generic persona, export the output of
 # 'ojd virtual export-mapping generic' here instead.
 
+# Optional D3DMetal settings (Apple's Read Me). Set them in the config or the environment. Not MTL_HUD_ENABLED: with
+# Metal's HUD on, Steam signed in but never opened its main window (2026-12-19).
+GS_GAME_ENV="D3DM_ENABLE_METALFX D3DM_SUPPORT_DXR D3DM_MTL4 D3DM_MAX_FPS ROSETTA_ADVERTISE_AVX"
+for gs_var in $GS_GAME_ENV; do
+  eval "[ -z \"\${$gs_var:-}\" ] || export $gs_var"
+done
+
 # Run a command with only what Wine needs. A shell can hold credentials (an AI agent's tokens, for one), and Wine
 # hands its environment to Steam, launchers and games, so they get none of it.
 gs_clean_env() {
+  for gs_var in $GS_GAME_ENV; do
+    eval "[ -z \"\${$gs_var:-}\" ] || set -- \"$gs_var=\$$gs_var\" \"\$@\""
+  done
   env -i HOME="$HOME" USER="${USER:-}" LOGNAME="${LOGNAME:-${USER:-}}" SHELL="${SHELL:-/bin/zsh}" \
     TMPDIR="${TMPDIR:-/tmp}" LANG="${LANG:-en_US.UTF-8}" PATH="$PATH" WINEPREFIX="$WINEPREFIX" \
     WINEDEBUG="$WINEDEBUG" WINEMSYNC="$WINEMSYNC" STEAM_DISABLE_CEF_SANDBOX="$STEAM_DISABLE_CEF_SANDBOX" "$@"

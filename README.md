@@ -102,10 +102,12 @@ It looks in the `.exe` for the DirectX it uses, and:
   ~/mac-game-streaming/scripts/install.sh --d3dmetal 
   ```
 
-  It copies D3DMetal into the engine, keeping Wine's own files. After that, every game you haven't pointed `gs d3d` at
-  draws with D3DMetal, DirectX 11 ones included. To undo it, run
-  `~/mac-game-streaming/scripts/install.sh --remove-d3dmetal`. I haven't run a DirectX 12 game myself, so this one is
-  untested here.
+  It copies D3DMetal into the engine and the bottle, keeping Wine's own files. DirectX 12 games then use it without
+  further setup. A DirectX 11 game uses it only if you ask, with `gs d3d --d3dmetal` and the game's `.exe`; plain
+  `gs d3d` puts it back on DXMT. Run the same `install.sh` command again after downloading a newer D3DMetal, or if
+  Steam's window goes black after a Steam update. To undo it all, run
+  `~/mac-game-streaming/scripts/install.sh --remove-d3dmetal`. Mass Effect 1 (DirectX 11) runs on D3DMetal 4.0
+  beta 4. I haven't run a DirectX 12 game myself.
 
 If a game with both modes gives D3DMetal trouble, its DirectX 11 mode with DXMT is worth trying. Don't change Direct3D
 for the whole bottle: Steam's window goes black.

@@ -1,0 +1,8 @@
+gs: D3DMetal isn't in the engine yet: scripts/install.sh --d3dmetal
+wine reg add HKCU\Software\Wine\AppDefaults\Game.exe\DllOverrides /v d3d11 /t REG_SZ /d builtin /f
+wine reg add HKCU\Software\Wine\AppDefaults\Game.exe\DllOverrides /v dxgi /t REG_SZ /d builtin /f
+wine reg add HKCU\Software\Wine\AppDefaults\Game.exe\DllOverrides /v d3d10core /t REG_SZ /d builtin /f
+pgrep -qf steam\.exe
+wineserver -w
+exit 0
+Game.exe: D3DMetal

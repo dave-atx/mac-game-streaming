@@ -100,7 +100,11 @@ fi
 # so --remove-d3dmetal can put the engine back as it was, however many times D3DMetal was copied in.
 LIB="$GS_RUNTIME/Wine/lib"
 ORIGINALS="$(dirname "$GS_RUNTIME")/wine-originals"
+SYSTEM32="$WINEPREFIX/drive_c/windows/system32"
 exists() { [ -e "$1" ] || [ -L "$1" ]; }
+# A DLL that Wine (or Apple, whose D3DMetal DLLs are marked the same way) built: it, or the placeholder a new bottle
+# gets, has "Wine builtin DLL" / "Wine placeholder DLL" at byte 64. DXVK's and DXMT's DLLs don't.
+wine_made() { [ -f "$1" ] && dd if="$1" bs=1 skip=64 count=32 2>/dev/null | LC_ALL=C grep -aqE '^Wine (builtin|placeholder) DLL'; }
 copy() { # SRC DEST: a file or folder, or a link as a link (ditto would copy what it points to)
   rm -rf "$2"
   if [ -L "$1" ]; then ln -s "$(readlink "$1")" "$2"; else ditto "$1" "$2"; fi
@@ -116,6 +120,16 @@ if [ "$REMOVE_D3DMETAL" = 1 ]; then
   if [ -f "$ORIGINALS/added" ]; then
     while read -r added; do rm -f "$LIB/wine/$added"; done <"$ORIGINALS/added"
   fi
+  # The bottle's own copies of Apple's DLLs: back to Wine's, or gone where Wine has none.
+  for f in "$ORIGINALS"/x86_64-windows/* $(sed -n 's#^x86_64-windows/##p' "$ORIGINALS/added" 2>/dev/null); do
+    name=$(basename "$f")
+    wine_made "$SYSTEM32/$name" || continue
+    if [ -f "$LIB/wine/x86_64-windows/$name" ]; then
+      copy "$LIB/wine/x86_64-windows/$name" "$SYSTEM32/$name"
+    else
+      rm -f "$SYSTEM32/$name"
+    fi
+  done
   rm -rf "$LIB/external/D3DMetal.framework" "$LIB/external/libd3dshared.dylib" "$ORIGINALS"
   echo "ok   D3DMetal removed; Wine's own Direct3D is back"
 fi
@@ -134,6 +148,8 @@ if [ -n "$D3DMETAL" ]; then
     for f in "$src/wine/$arch"/*; do
       exists "$f" || continue
       name=$(basename "$f")
+      # Apple's DLSS-to-MetalFX bridge ships under another name; games load nvngx.dll (Apple's Read Me: rename it).
+      case "$name" in nvngx-on-metalfx.*) name="nvngx.${name##*.}" ;; esac
       if ! exists "$ORIGINALS/$arch/$name" && ! grep -qx "$arch/$name" "$ORIGINALS/added"; then
         if exists "$LIB/wine/$arch/$name"; then
           copy "$LIB/wine/$arch/$name" "$ORIGINALS/$arch/$name"
@@ -159,6 +175,21 @@ else
   echo "ok   bottle: $WINEPREFIX"
 fi
 
+# A bottle has its own copies of Wine's DLLs in system32, and Wine loads those, so D3DMetal's have to go there too
+# (frankea/Whisky#463: games failed on copies left from an older D3DMetal). Anything Wine or Apple didn't build, such
+# as DXVK's d3d11.dll for Steam, stays.
+if [ -d "$ORIGINALS" ]; then
+  for f in "$ORIGINALS"/x86_64-windows/* $(sed -n 's#^x86_64-windows/##p' "$ORIGINALS/added" 2>/dev/null); do
+    name=$(basename "$f")
+    [ -f "$LIB/wine/x86_64-windows/$name" ] || continue
+    if [ ! -e "$SYSTEM32/$name" ] || wine_made "$SYSTEM32/$name"; then
+      mkdir -p "$SYSTEM32"
+      copy "$LIB/wine/x86_64-windows/$name" "$SYSTEM32/$name"
+    fi
+  done
+  echo "ok   bottle: D3DMetal's DLLs are up to date"
+fi
+
 # Steam's web helper draws with DXVK; everything else keeps the defaults. Per program, never bottle-wide: a global
 # d3d11 / dxgi override breaks either Steam or the games.
 for dll in d3d11 d3d10core; do
@@ -167,6 +198,23 @@ for dll in d3d11 d3d10core; do
   gs_clean_env wine reg add 'HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides' /v $dll /t REG_SZ \
     /d native /f >>"$LOG" 2>&1 || die "setting up Steam's window failed; see $LOG"
 done
+# With Apple's dxgi under DXVK's d3d11 that window is black (2026-12-19, D3DMetal 4.0 beta 4), so the helper gets Wine's
+# own, next to it, with Wine's marker blanked: Wine would load the engine's for a DLL that has it. And no nvapi64:
+# Apple's crashes the helper when the dxgi isn't Apple's too.
+CEF="$WINEPREFIX/drive_c/Program Files (x86)/Steam/bin/cef/cef.win64"
+HELPER='HKCU\Software\Wine\AppDefaults\steamwebhelper.exe\DllOverrides'
+if [ -f "$ORIGINALS/x86_64-windows/dxgi.dll" ] && [ -d "$CEF" ]; then
+  copy "$ORIGINALS/x86_64-windows/dxgi.dll" "$CEF/dxgi.dll"
+  dd if=/dev/zero of="$CEF/dxgi.dll" bs=1 seek=64 count=32 conv=notrunc 2>/dev/null
+  gs_clean_env wine reg add "$HELPER" /v dxgi /t REG_SZ /d native /f >>"$LOG" 2>&1 &&
+    gs_clean_env wine reg add "$HELPER" /v nvapi64 /t REG_SZ /d "" /f >>"$LOG" 2>&1 ||
+    die "setting up Steam's window failed; see $LOG"
+elif [ "$REMOVE_D3DMETAL" = 1 ]; then
+  rm -f "$CEF/dxgi.dll"
+  for dll in dxgi nvapi64; do gs_clean_env wine reg delete "$HELPER" /v $dll /f >>"$LOG" 2>&1 || true; done
+elif [ -d "$ORIGINALS" ]; then
+  echo "     D3DMetal is in the engine: once Steam is installed, run this again or its window will be black"
+fi
 pgrep -qf 'steam\.exe' || wineserver -w
 echo "ok   Steam's window set up to draw with DXVK"
 
