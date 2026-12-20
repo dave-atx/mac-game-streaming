@@ -43,6 +43,10 @@ can do, like allowing permissions and signing in to Steam.
 
 What won't work: games with anti-cheat generally don't run under Wine.
 
+This guide's engine is an Intel program that runs under Rosetta. There's also an experimental one that runs natively on
+Apple silicon, with Apple's new x86_64 emulator for the games. It's what I play on now, but it takes an Apple Developer
+account and more setup, and it starts from a working setup of the engine here: see [arm64/README.md](https://github.com/dave-atx/mac-game-streaming/blob/main/arm64/README.md).
+
 ## Part 1: Steam and your games on the Mac
 
 You need a Mac with Apple silicon. I've tested on macOS 27.
@@ -202,13 +206,14 @@ The important part of each entry is these two lines:
 
 ```json
 "display": "virtual-move",
-"capture-apps": ["wine"],
+"capture-apps": ["wine", "CrossOver-Hosted Application"],
 ```
 
 They give the game a display of its own for the stream, move the game's windows onto it, and stream only those
-windows (Windows programs all run as "wine" on the Mac). On Sunshine's web page, that's the app's **Display** set to
-"Virtual Display: Best for Wine Games", with `wine` in its list of apps. Tiles you added before 2026.12.7 don't have
-the `display` line, and `gs add-app` skips entries that are already there: set their Display on the web page.
+windows. Windows programs all run as "wine" on the Mac, or as "CrossOver-Hosted Application" on the
+[arm64 engine](https://github.com/dave-atx/mac-game-streaming/blob/main/arm64/README.md); with the wrong name there, the stream is black. On Sunshine's web page, that's the
+app's **Display** set to "Virtual Display: Best for Wine Games", with those names in its list of apps. `gs add-app`
+skips entries that are already there, so change older tiles on the web page.
 
 For a picture on the tile, add `"image-path"` with a PNG in portrait (2:3, like Steam's 600 x 900 library covers;
 `sips -s format png cover.jpg --out cover.png` converts a JPEG), or use **Find Cover** when editing the app on the web

@@ -22,12 +22,16 @@ what only they can do.
   what to do; don't look for workarounds.
 - **Sunshine's app list:** add tiles with `gs add-app`, not by editing `apps.json` by hand. A new game gets its own
   folder under `examples/` (copy `mass-effect-le`, drop what it doesn't need), with its own `apps.json`.
+- **Use the Rosetta engine**, the guide's, unless they ask for the arm64 one; that one starts from a clone of its bottle.
 - **Don't** switch Direct3D DLLs bottle-wide, or create, remove or wake displays (see the rules below).
 
 ## Layout and config
 
 - `scripts/`: `install.sh` (part 1 of the guide, and Apple's D3DMetal), `gs` (status / control, and `run` / `steam`
   / `d3d` / `add-app`) and `wine-env.sh` (loads config, sets up Wine, and `gs_clean_env`).
+- `arm64/`: the experimental arm64 engine: its build (`.github/workflows/arm64.yml`), signing, and Apple's
+  CrossArchitecture (`crossarch.sh`). `arm64/README.md` has its status and setup. Scripts have to work with both
+  engines; the arm64 one has `aarch64-windows` in place of `x86_64-windows`, and no 32-bit side.
 - `examples/mass-effect-le/`: the worked example (Steam + EA app), including `mac-app/`, an applet for playing on the
   Mac itself without a stream. Game-specific code goes in an example folder, never in `scripts/`.
 - The virtual display lives in the Sunshine fork (an app's `"display": "virtual-move"`,
@@ -63,6 +67,11 @@ what only they can do.
 - **Never hard-code a game's monitor index.** Wine numbers monitors main display first, then the rest in macOS's
   order, so the index of the streaming display changes when an external display is unplugged; the game then falls
   back to the main display and the stream goes black. Compute it at launch (`examples/mass-effect-le/set-display.sh`).
+- **Sunshine finds the game's windows by app name** (`capture-apps`): "wine" for the Rosetta engine, "CrossOver-Hosted
+  Application" for the arm64 one. With the wrong name the stream is black and the game stays off the virtual display
+  (2026-12-19). A launch on the Mac's own screen doesn't show this, so check engine changes with a stream.
+- **On the arm64 engine, `wineboot -u` undoes `crossarch.sh`'s `kernel32.dll`**, and Mass Effect then crashes at launch.
+  Run `crossarch.sh` again.
 - On this engine Windows programs show up as `wine` in `ps`, and `pgrep MassEffect1` finds nothing. Use
   `wine winedbg --command "info proc"` for the Windows process tree.
 
@@ -85,8 +94,8 @@ CI (`.github/workflows/ci.yml`) runs the same checks on Linux (`ubuntu-slim`), w
 versions used locally. On Linux, `run.sh` puts `tests/trace/compat/` on PATH: stand-ins for BSD `sed -i ''`, `ditto`,
 `shasum` and `uname -m`. A script that starts using another macOS-only tool needs a stand-in there too.
 
-The engine is the stock winecx-gptk runtime; the release and its hash are pinned in `README.md` and
-`config.env.example`. Nothing here rebuilds engine modules any more. Until runtime-v4.9.0 a pipeline rebuilt
+The guide's engine is the stock winecx-gptk runtime; the release and its hash are pinned in `scripts/install.sh`, and
+`README.md` and `config.env.example` name it. Nothing here rebuilds its modules any more; only `arm64/` builds Wine. Until runtime-v4.9.0 a pipeline rebuilt
 `winebus.so` with SDL, and briefly `winecoreaudio.so` with Bridgeplay's render-buffer patch, which made no
 measurable difference on an M3 Pro (see git history before its removal if a future runtime needs a module rebuilt).
 

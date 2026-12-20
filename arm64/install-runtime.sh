@@ -4,7 +4,7 @@
 #
 # Run it with the arm64 config: GS_CONFIG=~/.config/mac-game-streaming/arm64.env arm64/install-runtime.sh
 #
-# Usage: arm64/install-runtime.sh [RUN_ID]   (default: the newest successful run on the arm64 branch)
+# Usage: arm64/install-runtime.sh [RUN_ID]   (default: the newest successful run on main)
 set -eu
 GS_HOME=$(cd "$(dirname "$(realpath "$0")")/.." && pwd)
 # shellcheck source=scripts/wine-env.sh
@@ -19,7 +19,7 @@ if pgrep -qf "$GS_RUNTIME/Wine/bin/wineserver"; then die "this runtime's bottle 
 command -v gh >/dev/null || die "needs the GitHub CLI (brew install gh), signed in"
 
 cd "$GS_HOME"
-run=${1:-$(gh run list --workflow arm64.yml --branch arm64 --status success --limit 1 \
+run=${1:-$(gh run list --workflow arm64.yml --branch main --status success --limit 1 \
   --json databaseId --jq '.[0].databaseId')}
 [ -n "$run" ] || die "no successful run of the arm64 runtime workflow yet"
 

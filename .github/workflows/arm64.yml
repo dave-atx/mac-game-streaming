@@ -7,6 +7,12 @@ on:
   push:
     paths:
       - arm64/**
+      # Not for what only runs on the Mac that uses the runtime.
+      - '!arm64/README.md'
+      - '!arm64/clone-bottle.sh'
+      - '!arm64/crossarch.sh'
+      - '!arm64/install-runtime.sh'
+      - '!arm64/kernel32-exports.py'
       - .github/workflows/arm64.yml
   workflow_dispatch:
 

@@ -1,0 +1,9 @@
+arch -x86_64 /usr/bin/true
+exit 1
+ok   Rosetta
+ok   gs command in WORK/home/.local/bin
+     WORK/home/.local/bin isn't on your PATH yet. To fix it for new Terminal windows:
+       echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+ok   config: keeping WORK/arm64.env
+ok   engine: keeping WORK/home/runtime-arm64/Libraries
+install: --d3dmetal only works with the Rosetta engine, and WORK/home/runtime-arm64/Libraries isn't one

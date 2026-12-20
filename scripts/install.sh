@@ -134,6 +134,8 @@ if [ "$REMOVE_D3DMETAL" = 1 ]; then
   echo "ok   D3DMetal removed; Wine's own Direct3D is back"
 fi
 if [ -n "$D3DMETAL" ]; then
+  # The arm64 engine (arm64/) has no x86_64 side; copying one in would mix two engines.
+  [ -d "$LIB/wine/x86_64-windows" ] || die "--d3dmetal only works with the Rosetta engine, and $GS_RUNTIME isn't one"
   if [ -d "$D3DMETAL/redist/lib" ]; then src="$D3DMETAL/redist/lib"; else src="$D3DMETAL"; fi
   for need in external/D3DMetal.framework external/libd3dshared.dylib wine/x86_64-windows wine/x86_64-unix; do
     exists "$src/$need" || die "$D3DMETAL doesn't look like Apple's evaluation environment (no redist/lib/$need)"

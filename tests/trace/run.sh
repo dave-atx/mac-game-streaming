@@ -246,6 +246,13 @@ check install-remove-d3dmetal
 GS_CONFIG_OVERRIDE="$INSTALLED" run install-d3dmetal-wrong-path "" 1 "$REPO/scripts/install.sh" --d3dmetal "$WORK"
 sed "s#$WORK#WORK#g" "$WORK/install-d3dmetal-wrong-path.txt.stdout" >>"$WORK/install-d3dmetal-wrong-path.txt"
 check install-d3dmetal-wrong-path
+# The arm64 engine has no x86_64 side for D3DMetal's files: refused, and nothing copied into it.
+mkdir -p "$WORK/home/runtime-arm64/Libraries/Wine/bin" && touch "$WORK/home/runtime-arm64/Libraries/Wine/bin/wine"
+chmod +x "$WORK/home/runtime-arm64/Libraries/Wine/bin/wine"
+GS_CONFIG_OVERRIDE="$WORK/arm64.env" run install-d3dmetal-arm64 "" 1 "$REPO/scripts/install.sh" --d3dmetal "$EVAL"
+sed "s#$WORK#WORK#g" "$WORK/install-d3dmetal-arm64.txt.stdout" >>"$WORK/install-d3dmetal-arm64.txt"
+find "$WORK/home/runtime-arm64/Libraries/Wine/lib" -path '*external*' >>"$WORK/install-d3dmetal-arm64.txt"
+check install-d3dmetal-arm64
 
 # gs run / steam / d3d / add-app, with the test config (HOME/prefix).
 run gs-run-no-bottle "" 1 "$REPO/scripts/gs" run 'C:\Games\game.exe'

@@ -1,10 +1,10 @@
 # Experimental: an arm64 runtime
 
-A Wine engine that runs natively on Apple silicon instead of under Rosetta: Wine's own code is arm64,
-x86_64 Windows programs run through [FEX](https://github.com/FEX-Emu/FEX) as ARM64EC, and
-[DXMT](https://github.com/3Shain/dxmt)'s ARM64X build draws Direct3D 11 natively. It exists to find out
-whether it beats the Rosetta runtime for Mass Effect Legendary Edition. Until then it isn't part of the
-guide.
+A Wine engine that runs natively on Apple silicon instead of under Rosetta: Wine's own code is arm64, x86_64 Windows
+programs run as ARM64EC through Apple's CrossArchitecture (or [FEX](https://github.com/FEX-Emu/FEX), which the engine
+is built with), and [DXMT](https://github.com/3Shain/dxmt)'s ARM64X build draws Direct3D 11 natively. I've played on it
+since 2026-12-19. The main guide stays on the Rosetta engine: this one needs an Apple Developer account, a clone of a
+bottle that the Rosetta engine set up, and macOS 27 for CrossArchitecture.
 
 | Piece | Source |
 | --- | --- |
@@ -18,7 +18,8 @@ Pins are in `versions.env`.
 
 Game Porting Toolkit 4.0 beta 4 brought CrossArchitecture, Apple's x86_64 emulator for arm64 Wine, with the interface
 Wine loads FEX through. With it in place of FEX (`arm64/crossarch.sh`), on an M3 Pro with macOS 27.3, Steam, the EA app
-and the launcher run, and Mass Effect 1 loads a save on DXMT. Not tried yet: ME2 and ME3, a stream, longer play.
+and the launcher run, and Mass Effect 1 plays on DXMT, streamed to Moonlight at 1080p60 for 2 hours 17 minutes in one
+go. Not tried yet: ME2 and ME3, D3DMetal on this engine.
 
 Standing in one indoor scene at 1512x982, 10 s each, with the display's 120 Hz as the limit:
 
@@ -26,6 +27,10 @@ Standing in one indoor scene at 1512x982, 10 s each, with the display's 120 Hz a
 | --- | --- | --- | --- |
 | This engine, CrossArchitecture, DXMT 0.81 | 119, 109 fps | 119, 120 fps | 12 - 13 ms |
 | Rosetta runtime 4.9.0, DXMT 0.80 | 119, 119 fps | 116, 90 fps | 19 - 20 ms |
+
+At 3024x1964 (the built-in display's own pixels, with Wine's RetinaMode on) both engines ran the same scene at 53 fps
+with the GPU 99% busy, two launches each. The GPU is the limit there, so don't expect this engine to raise the frame
+rate at 1440p or 4K.
 
 What it took, and what to know:
 
@@ -41,6 +46,8 @@ What it took, and what to know:
   broke the EA app's OpenGL. The game hasn't been tried on FEX since the `kernel32.dll` fix.
 - Fixed on the way, in `patches/`: wine.inf naming FEX, macOS ID registers and `CTR_EL0` for FEX (macOS traps reads of
   them), and the wineserver's msync crash (`mach_vm_map` with an uninitialised address).
+- macOS knows this engine's windows as "CrossOver-Hosted Application" (`CFBundleName` in `wine.app`), not "wine". A
+  Sunshine tile whose `capture-apps` lists only `wine` streams black and leaves the game off the virtual display.
 - Wine saves crash reports to the bottle's `drive_c/users/crossover/Desktop`.
 
 ## Why it needs a provisioning profile
@@ -77,7 +84,18 @@ compared on the same game. Every script takes the config from `GS_CONFIG`.
    put this engine's DXVK and DXMT in place of the Rosetta engine's.
 5. To use CrossArchitecture, open the Game Porting Toolkit's "Evaluation environment for Windows games" disk image,
    quit the bottle, and run `GS_CONFIG=... arm64/crossarch.sh "/Volumes/Evaluation environment for Windows games 4.0 beta 4"`.
-   `crossarch.sh --remove` goes back to FEX.
+   `crossarch.sh --remove` goes back to FEX (not tried). Run it again after another `wineboot -u` or a new engine.
+6. To stream from it, the tiles' `capture-apps` need `"CrossOver-Hosted Application"` as well as `"wine"`. The example's
+   have both; change tiles you added earlier on Sunshine's web page.
+7. To make it the default for `gs`, the tiles and the Mac app, quit the bottle, keep the Rosetta config under another
+   name and link this one in its place. Point the link at the other file to go back; Mass Effect's saves are in
+   `~/Documents`, so both bottles use the same ones.
+
+   ```sh
+   cd ~/.config/mac-game-streaming
+   mv config.env rosetta.env
+   ln -s arm64.env config.env
+   ```
 
 ## Building
 
