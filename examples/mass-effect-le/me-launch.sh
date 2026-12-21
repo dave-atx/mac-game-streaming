@@ -1,7 +1,8 @@
 #!/bin/sh
 # Sunshine detached command: start ME LE through Windows Steam in the bottle, on the free engine.
-# `me-launch.sh N` (1, 2 or 3) goes straight into that game: it sets Steam's launch options so the launcher
-# preselects game N, then skip-launcher.sh presses through the launcher. Without N the launcher waits for you.
+# `me-launch.sh N` (1, 2 or 3) goes straight into that game: it sets Steam's launch options to `-game N
+# -autoterminate`, then skip-launcher.sh presses through the launcher. The launcher focuses the last-played game's
+# card whatever `-game` says, so when that isn't N it waits for you to pick. Without N the launcher always waits.
 # A cold-starting Steam sometimes drops the steam:// URL (2026-11-21: Steam came up on its store
 # page and nothing launched), so ask again until EA's Steam launcher shows up.
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)"
@@ -11,6 +12,18 @@ LOG="${TMPDIR:-/tmp}/me-launch.log"
 URL=steam://rungameid/1328670
 GAME="${1:-}"
 cd "$WINEPREFIX/drive_c/Program Files (x86)/Steam" || exit 1
+
+# The game the launcher will focus: the one played last, going by the newest file in the saves. The launcher ignored
+# `-game 2` and pressing started ME1, the last played (2026-12-20, arm64 engine). Empty if there are no saves.
+last_played() {
+  newest=$(find "$WINEPREFIX"/drive_c/users/*/Documents/BioWare/"Mass Effect Legendary Edition"/Save/ME[123] \
+    -type f -exec ls -t {} + 2>/dev/null | head -n 1)
+  case "$newest" in
+    */Save/ME1/*) echo 1 ;;
+    */Save/ME2/*) echo 2 ;;
+    */Save/ME3/*) echo 3 ;;
+  esac
+}
 
 launched() {
   wine winedbg --command "info proc" 2>/dev/null | grep -qE "EASteamLauncher|MassEffect"
@@ -51,11 +64,14 @@ done
 skip=0
 if [ -n "$GAME" ]; then
   # Steam rewrites its config while it runs, so this only works with Steam closed, as me-quit.sh leaves it.
-  # Pressing through the launcher with another game preselected would start the wrong one, so don't.
-  if "$EX/set-launch-options.sh" "$GAME" >>"$LOG" 2>&1; then
-    skip=1
+  # Pressing through the launcher with another game's options or card would start the wrong one, so don't.
+  last=$(last_played)
+  if ! "$EX/set-launch-options.sh" "$GAME" >>"$LOG" 2>&1; then
+    echo "me-launch: couldn't set the launch options for ME$GAME; the launcher will wait for a press" >>"$LOG"
+  elif [ -n "$last" ] && [ "$last" != "$GAME" ]; then
+    echo "me-launch: the launcher will focus ME$last, the last played, not ME$GAME; it will wait for a press" >>"$LOG"
   else
-    echo "me-launch: couldn't preselect ME$GAME; the launcher will wait for a press" >>"$LOG"
+    skip=1
   fi
 fi
 # -silent: start without Steam's window, whose store page and ads otherwise animate on the host's screen all stream.

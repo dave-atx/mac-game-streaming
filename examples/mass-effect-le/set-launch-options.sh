@@ -1,7 +1,7 @@
 #!/bin/sh
-# Set ME LE's Steam launch options so the launcher preselects a game: `set-launch-options.sh 1`
-# (default) for ME1, 2 or 3. The launcher still shows "Press any key" and then the game card,
-# so two presses of A/Return start it. Steam must not be running (it rewrites localconfig.vdf).
+# Set ME LE's Steam launch options to `-game N -autoterminate`: `set-launch-options.sh 1` (default) for ME1, 2 or 3.
+# The launcher passes them on to the game, but its focus goes to the last-played game's card, not N (2026-12-20), so
+# me-launch.sh checks that before pressing through. Steam must not be running (it rewrites localconfig.vdf).
 set -eu
 GS_HOME="$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)"
 . "$GS_HOME/scripts/wine-env.sh"

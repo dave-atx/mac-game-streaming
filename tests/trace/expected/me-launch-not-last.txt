@@ -1,0 +1,9 @@
+pgrep -qf steam\.exe
+wine C:\Program Files (x86)\Steam\steam.exe -silent steam://rungameid/1328670
+wine winedbg --command info proc
+exit 0
+set-display: ME1 MonitorIndex 2 -> 1
+set-display: ME1 ResX already 1920
+set-display: ME1 ResY already 1080
+HOME/prefix/drive_c/Program Files (x86)/Steam/userdata/1/config/localconfig.vdf: LaunchOptions = -game 2 -autoterminate
+me-launch: the launcher will focus ME1, the last played, not ME2; it will wait for a press

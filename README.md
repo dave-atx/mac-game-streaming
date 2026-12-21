@@ -190,7 +190,8 @@ bitrate only costs sharpness; no setting dropped frames when I measured it.
 ### 3. Add your game as a tile
 
 Each tile is an entry in Sunshine's app list. For the Mass Effect example (a tile that stops at the game's launcher,
-and one each for ME1, ME2 and ME3 that go straight into the game):
+and one each for ME1, ME2 and ME3 that go straight into the game if it's the one you played last, and otherwise stop
+at the launcher too):
 
 ```sh
 gs add-app mass-effect-le

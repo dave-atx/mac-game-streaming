@@ -150,6 +150,16 @@ reset_settings
 VD="$VD_NO_LG" run me-launch-me3 "EASteamLauncher.exe" 1 "$EX/me-launch.sh" 3
 cat "$WORK/tmp/me-launch.log" "$VDF" >>"$WORK/me-launch-me3.txt"
 check me-launch-me3
+# ME1 played last: the launcher will focus ME1's card, so the ME2 entry sets the options but doesn't press through.
+SAVE="$WORK/home/prefix/drive_c/users/YOU/Documents/BioWare/Mass Effect Legendary Edition/Save"
+mkdir -p "$SAVE/ME1/Dave00" "$SAVE/ME2"
+touch -t 202612010000 "$SAVE/ME2/Launcher_Profile"
+touch -t 202612020000 "$SAVE/ME1/Dave00/Save_0001.pcsav"
+reset_settings
+VD="$VD_NO_LG" run me-launch-not-last "EASteamLauncher.exe" 1 "$EX/me-launch.sh" 2
+cat "$WORK/tmp/me-launch.log" >>"$WORK/me-launch-not-last.txt"
+rm -r "$WORK/home/prefix/drive_c/users"
+check me-launch-not-last
 # A relaunch while the last quit's detached half is still waiting on EA's sync: me-launch waits for it to end.
 mkdir -p "$WORK/quit"
 printf '#!/bin/sh\nsleep 2\n' >"$WORK/quit/me-quit.sh"
